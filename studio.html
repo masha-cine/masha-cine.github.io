@@ -1,0 +1,2202 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0A0A0C">
+  <title>MASHA // STUDIO — Пульт управления</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Oswald:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0c;
+      --bg-elevated: #111115;
+      --bg-card: rgba(19, 19, 24, 0.82);
+      --bg-card-hover: rgba(27, 27, 34, 0.94);
+      --ink: #f0eee9;
+      --muted: #9e9b95;
+      --quiet: #6d6a66;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --sand: #d2bca0;
+      --sand-dim: rgba(210, 188, 160, 0.14);
+      --red: #ff515b;
+      --red-dim: rgba(255, 81, 91, 0.14);
+      --sage: #6fa882;
+      --sage-dim: rgba(111, 168, 130, 0.14);
+      --violet: #a78bfa;
+      --violet-dim: rgba(167, 139, 250, 0.14);
+      --sky: #7cc4fa;
+      --sky-dim: rgba(124, 196, 250, 0.13);
+      --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: "Oswald", "Arial Narrow", sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --sidebar-w: 276px;
+      --topbar-h: 64px;
+      --radius: 4px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    body { overflow: hidden; transition: background-color .45s ease; }
+    body.focus-mode { background: #040405; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, h4, p { margin: 0; }
+    [hidden] { display: none !important; }
+    ::selection { background: var(--sand); color: #0a0a0c; }
+    :focus-visible { outline: 1px solid var(--sand); outline-offset: 2px; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+
+    .atmosphere {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 52% 45% at 78% 14%, rgba(210, 188, 160, 0.065) 0%, transparent 62%),
+        radial-gradient(ellipse 40% 42% at 18% 88%, rgba(255, 81, 91, 0.05) 0%, transparent 58%);
+      transition: opacity .5s ease;
+    }
+    body.focus-mode .atmosphere { opacity: 0.15; }
+
+    /* LOCK SCREEN */
+    .lock-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(ellipse 60% 50% at 50% 20%, rgba(210,188,160,0.08), #070709 70%);
+      display: grid; place-items: center; padding: 20px; overflow-y: auto;
+    }
+    .lock-card {
+      width: min(460px, 100%);
+      padding: 28px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: rgba(15, 15, 20, 0.94);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 30px 90px rgba(0,0,0,0.8);
+    }
+    .lock-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .lock-note {
+      font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-bottom: 18px;
+      padding: 10px 12px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255,255,255,0.02);
+    }
+
+    /* APP SHELL */
+    .app {
+      position: relative; z-index: 1;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      grid-template-rows: var(--topbar-h) 1fr;
+      height: 100vh; width: 100vw;
+    }
+
+    .sidebar-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 55;
+      background: rgba(0,0,0,0.72); backdrop-filter: blur(6px);
+    }
+    .sidebar-backdrop.open { display: block; }
+
+    .sidebar {
+      grid-row: 1 / -1;
+      display: flex; flex-direction: column;
+      border-right: 1px solid var(--line);
+      background: rgba(11, 11, 14, 0.92);
+      backdrop-filter: blur(16px);
+      padding: 0 18px 18px;
+      overflow-y: auto;
+      z-index: 60;
+    }
+
+    .brand-block {
+      height: var(--topbar-h);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px; flex-shrink: 0;
+    }
+    .brand-left { display: flex; align-items: center; gap: 11px; }
+    .brand-mark { position: relative; width: 24px; height: 24px; flex-shrink: 0; }
+    .brand-mark::before, .brand-mark::after { content: ""; position: absolute; border: 1px solid var(--sand); }
+    .brand-mark::before { inset: 1px 1px 7px 7px; }
+    .brand-mark::after { inset: 7px 7px 1px 1px; border-color: var(--ink); }
+    .brand-title { font-family: var(--font-display); font-size: 18px; font-weight: 500; letter-spacing: 0.14em; line-height: 1; }
+    .brand-title span { color: var(--red); }
+    .brand-sub { font-family: var(--font-mono); font-size: 9px; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 2px; }
+
+    .nav-section-label {
+      font-family: var(--font-mono); font-size: 9.5px; color: var(--quiet);
+      letter-spacing: 0.14em; text-transform: uppercase; margin: 8px 0 8px 8px;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 3px; margin-bottom: 18px; }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 11px; border-radius: var(--radius); border: 1px solid transparent;
+      color: var(--muted); text-align: left; transition: all .18s ease;
+    }
+    .nav-item:hover { color: var(--ink); background: rgba(255,255,255,0.035); border-color: var(--line); }
+    .nav-item.active { color: var(--ink); background: rgba(210, 188, 160, 0.1); border-color: rgba(210, 188, 160, 0.3); }
+    .nav-item-left { display: flex; align-items: center; gap: 9px; }
+    .nav-num { font-family: var(--font-mono); font-size: 10px; color: var(--quiet); }
+    .nav-item.active .nav-num { color: var(--sand); }
+    .nav-name { font-size: 13px; font-weight: 500; }
+    .nav-badge {
+      font-family: var(--font-mono); font-size: 9.5px; padding: 2px 6px; border-radius: 2px;
+      background: rgba(255,255,255,0.06); color: var(--muted);
+    }
+    .nav-item.active .nav-badge { background: var(--sand-dim); color: var(--sand); }
+    .nav-badge.live { background: var(--sage-dim); color: var(--sage); }
+
+    .sidebar-agents { display: flex; flex-direction: column; gap: 5px; margin-bottom: 18px; }
+    .agent-mini-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--radius);
+      background: rgba(255,255,255,0.02); font-size: 12px; color: #d6d3cd; transition: all .18s ease;
+    }
+    .agent-mini-btn:hover { border-color: var(--sand); background: rgba(210, 188, 160, 0.08); color: #fff; }
+    .agent-mini-btn .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sage); flex-shrink: 0; }
+    .agent-mini-btn .dot.empty { background: var(--quiet); }
+    .agent-mini-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .agent-mini-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .agent-mini-arrow { font-family: var(--font-mono); font-size: 11px; color: var(--sand); }
+
+    .cloud-box {
+      margin-top: auto;
+      padding: 12px; border: 1px solid var(--line); border-radius: var(--radius);
+      background: rgba(255,255,255,0.02); display: grid; gap: 8px;
+    }
+    .cloud-status {
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+    }
+    .cloud-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); display: inline-block; margin-right: 6px; }
+    .cloud-dot.local { background: var(--sand); }
+
+    /* TOPBAR */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; border-bottom: 1px solid var(--line);
+      background: rgba(10, 10, 12, 0.78); backdrop-filter: blur(14px); gap: 12px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .burger-btn {
+      display: none; width: 36px; height: 36px; border: 1px solid var(--line-strong);
+      border-radius: 3px; place-items: center; font-size: 18px; color: var(--ink); flex-shrink: 0;
+    }
+    .page-kicker {
+      font-family: var(--font-mono); font-size: 11px; color: var(--sand);
+      letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .topbar-divider { width: 1px; height: 18px; background: var(--line-strong); }
+    .topbar-date { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      height: 36px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 3px;
+      background: rgba(255,255,255,0.03); font-size: 12.5px; font-weight: 500; color: var(--ink);
+      transition: all .18s ease; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--sand); background: rgba(210, 188, 160, 0.1); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--sand); border-color: var(--sand); color: #0a0a0c; font-weight: 600; }
+    .btn-primary:hover { background: #e1ceb6; border-color: #e1ceb6; color: #0a0a0c; }
+    .btn-sage { background: var(--sage-dim); border-color: var(--sage); color: var(--sage); }
+    .btn-sage:hover { background: var(--sage); color: #0a0a0c; }
+    .btn-danger { color: var(--red); border-color: rgba(255,81,91,0.35); }
+    .btn-danger:hover { background: var(--red-dim); border-color: var(--red); }
+    .btn-mono { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 11.5px; }
+
+    /* WORKSPACE */
+    .workspace { overflow-y: auto; padding: 24px 28px 60px; position: relative; }
+    .view { display: none; animation: fadeUp .25s ease; }
+    .view.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .view-header {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 18px;
+      padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap;
+    }
+    .view-eyebrow {
+      display: inline-flex; align-items: center; gap: 9px;
+      font-family: var(--font-mono); font-size: 10.5px; color: var(--sand);
+      letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .view-eyebrow::before { content: ""; width: 18px; height: 1px; background: var(--sand); }
+    .view-title { font-family: var(--font-display); font-size: clamp(28px, 4vw, 38px); font-weight: 400; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; }
+    .view-title span { color: var(--muted); }
+    .view-desc { margin-top: 6px; color: var(--muted); font-size: 13px; max-width: 66ch; }
+
+    /* METRICS */
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .metric-card {
+      position: relative; padding: 14px 16px; border: 1px solid var(--line);
+      border-radius: var(--radius); background: var(--bg-card);
+    }
+    .metric-card::after { content: ""; position: absolute; top: 0; left: 0; width: 26px; height: 2px; background: var(--sand); }
+    .metric-card.accent-red::after { background: var(--red); }
+    .metric-card.accent-sage::after { background: var(--sage); }
+    .metric-card.accent-sky::after { background: var(--sky); }
+    .metric-label { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+    .metric-val { font-family: var(--font-display); font-size: 28px; margin-top: 4px; line-height: 1.05; }
+    .metric-sub { font-size: 11px; color: var(--quiet); margin-top: 4px; }
+    .progress-bar-wrap { height: 4px; background: rgba(255,255,255,0.07); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+    .progress-bar-fill { height: 100%; background: var(--sage); transition: width .35s ease; }
+
+    .section-bar { display: flex; align-items: center; gap: 12px; margin: 22px 0 12px; }
+    .section-bar h3 { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sand); white-space: nowrap; }
+    .section-bar .rule { flex: 1; height: 1px; background: var(--line); }
+
+    /* SPRINT */
+    .sprint-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .day-col { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); overflow: hidden; }
+    .day-col-head { padding: 12px 14px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,0.02); }
+    .day-col-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .day-tag { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 7px; border-radius: 2px; background: var(--sand-dim); color: var(--sand); }
+    .day-tag.shoot { background: var(--red-dim); color: var(--red); }
+    .day-tag.edit { background: var(--sky-dim); color: var(--sky); }
+    .day-tag.launch { background: var(--violet-dim); color: var(--violet); }
+    .day-col-title { font-family: var(--font-display); font-size: 21px; text-transform: uppercase; }
+    .day-col-sub { font-size: 11.5px; color: var(--muted); }
+    .day-col-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .task-check {
+      display: flex; align-items: flex-start; gap: 9px; padding: 9px;
+      border: 1px solid var(--line); border-radius: 3px; background: rgba(10,10,12,0.45); cursor: pointer;
+    }
+    .task-check.done { opacity: 0.55; border-color: rgba(111, 168, 130, 0.25); }
+    .task-check.done .task-title { text-decoration: line-through; color: var(--muted); }
+    .task-box { width: 16px; height: 16px; border-radius: 2px; border: 1px solid var(--line-strong); flex-shrink: 0; margin-top: 2px; display: grid; place-items: center; font-size: 11px; }
+    .task-check.done .task-box { background: var(--sage); border-color: var(--sage); color: #0a0a0c; font-weight: 700; }
+    .task-step { font-family: var(--font-mono); font-size: 9.5px; color: var(--sand); }
+    .task-title { font-size: 12.5px; font-weight: 500; line-height: 1.35; }
+    .task-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .task-agent-link { display: inline-flex; margin-top: 5px; font-family: var(--font-mono); font-size: 10px; color: var(--sand); border-bottom: 1px dashed rgba(210,188,160,0.45); }
+
+    /* CALENDAR */
+    .week-switcher { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .week-pill { padding: 7px 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--bg-card); font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .week-pill.active { background: var(--sand); border-color: var(--sand); color: #0a0a0c; font-weight: 600; }
+    .calendar-7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .cal-day { display: flex; flex-direction: column; min-height: 300px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); overflow: hidden; }
+    .cal-day.free-day { border-top: 2px solid var(--sand); }
+    .cal-day.premiere-day { border-top: 2px solid var(--red); background: rgba(28, 15, 18, 0.55); }
+    .cal-day-head { padding: 10px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,0.02); }
+    .cal-day-row { display: flex; align-items: baseline; justify-content: space-between; }
+    .cal-dow { font-family: var(--font-display); font-size: 17px; }
+    .cal-date { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+    .cal-role { font-family: var(--font-mono); font-size: 9px; color: var(--quiet); margin-top: 2px; text-transform: uppercase; }
+    .cal-events { padding: 8px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+    .cal-card {
+      padding: 8px 9px; border: 1px solid var(--line); border-left: 3px solid var(--sand);
+      border-radius: 3px; background: rgba(12, 12, 16, 0.72); cursor: pointer;
+    }
+    .cal-card.done { opacity: 0.48; }
+    .cal-card.done .cal-card-title { text-decoration: line-through; }
+    .cal-card.type-yt { border-left-color: var(--red); }
+    .cal-card.type-tt { border-left-color: var(--sky); }
+    .cal-card.type-ig { border-left-color: var(--violet); }
+    .cal-card.type-wave2 { border-left-color: var(--sage); }
+    .cal-card-top { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9px; color: var(--muted); margin-bottom: 3px; }
+    .cal-card-title { font-size: 11.5px; font-weight: 500; line-height: 1.3; }
+    .cal-card-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .cal-add-btn { margin-top: auto; padding: 6px; border: 1px dashed var(--line); border-radius: 3px; font-family: var(--font-mono); font-size: 10px; color: var(--quiet); }
+    .cal-add-btn:hover { border-color: var(--sand); color: var(--sand); }
+
+    /* CONVEYOR */
+    .conveyor-layout { display: grid; grid-template-columns: 1.3fr 0.85fr; gap: 18px; align-items: start; }
+    .conveyor-stage, .card-panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); padding: 18px; }
+    .choice-grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .choice-card { padding: 11px 12px; border: 1px solid var(--line); border-radius: 3px; background: rgba(10,10,12,0.55); text-align: left; }
+    .choice-card.selected { border-color: var(--sand); background: rgba(210, 188, 160, 0.1); }
+    .choice-num { font-family: var(--font-mono); font-size: 9.5px; color: var(--sand); }
+    .choice-name { font-size: 13px; font-weight: 600; margin-top: 2px; }
+    .choice-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .filter-chip { padding: 8px 12px; border: 1px solid var(--line); border-radius: 3px; background: rgba(10,10,12,0.55); font-size: 12px; text-align: left; }
+    .filter-chip.selected { border-color: var(--red); background: var(--red-dim); color: #fff; }
+    .builder-preview {
+      border: 1px solid rgba(210, 188, 160, 0.3); border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(24, 23, 21, 0.9), rgba(13, 13, 16, 0.95)); padding: 20px;
+    }
+    .formula-box { padding: 11px 13px; border: 1px solid var(--line); border-radius: 3px; background: rgba(0,0,0,0.35); font-family: var(--font-mono); font-size: 11px; color: var(--sand); margin: 12px 0; line-height: 1.6; }
+
+    /* FIELDS */
+    .field { display: grid; gap: 5px; margin-bottom: 12px; }
+    .field label { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 3px;
+      background: rgba(8, 8, 10, 0.85); font-size: 13px; color: var(--ink);
+    }
+    .field textarea { resize: vertical; min-height: 68px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+    /* TABLE */
+    .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .pill-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill-btn { padding: 6px 12px; border: 1px solid var(--line); border-radius: 20px; font-size: 12px; color: var(--muted); }
+    .pill-btn.active { background: var(--ink); color: #0a0a0c; border-color: var(--ink); font-weight: 600; }
+    .ep-table-wrap { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); overflow-x: auto; }
+    table.ep-table { width: 100%; min-width: 720px; border-collapse: collapse; text-align: left; }
+    .ep-table th { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,0.02); }
+    .ep-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 13px; }
+    .ep-table tr:last-child td { border-bottom: 0; }
+    .status-tag { display: inline-flex; padding: 3px 8px; border-radius: 2px; font-family: var(--font-mono); font-size: 10px; }
+    .st-idea { background: rgba(255,255,255,0.07); color: var(--muted); }
+    .st-script { background: var(--sand-dim); color: var(--sand); }
+    .st-shoot { background: var(--red-dim); color: var(--red); }
+    .st-edit { background: var(--sky-dim); color: var(--sky); }
+    .st-done { background: var(--sage-dim); color: var(--sage); }
+
+    /* AGENTS */
+    .agents-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .agent-card { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); display: flex; flex-direction: column; gap: 10px; }
+    .agent-card-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .agent-code { font-family: var(--font-mono); font-size: 10px; color: var(--sand); }
+    .agent-title { font-family: var(--font-display); font-size: 21px; margin-top: 2px; }
+    .agent-desc { font-size: 12.5px; color: var(--muted); }
+    .agent-url-preview { font-family: var(--font-mono); font-size: 10.5px; color: var(--quiet); padding: 7px 9px; border: 1px solid var(--line); border-radius: 3px; background: rgba(0,0,0,0.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* SITE CMS (TAB 06 & 07) */
+    .subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+    .subtab-btn {
+      padding: 8px 14px; border: 1px solid var(--line); border-radius: 3px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted); background: var(--bg-card);
+    }
+    .subtab-btn.active { background: var(--sand); border-color: var(--sand); color: #0a0a0c; font-weight: 600; }
+    .subview { display: none; }
+    .subview.active { display: block; }
+
+    .upload-box {
+      border: 1px dashed var(--line-strong); border-radius: var(--radius);
+      padding: 16px; background: rgba(0,0,0,0.28); text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .upload-preview { width: 100%; max-height: 220px; object-fit: cover; border-radius: 3px; border: 1px solid var(--line); }
+    .compress-badge {
+      font-family: var(--font-mono); font-size: 10.5px; padding: 3px 8px; border-radius: 2px;
+      background: var(--sage-dim); color: var(--sage);
+    }
+
+    .cms-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .cms-card {
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .cms-card-img { width: 100%; aspect-ratio: 16/10; object-fit: cover; background: #070709; }
+    .cms-card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+
+    .gal-cms-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .gal-cms-item { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); overflow: hidden; display: flex; flex-direction: column; }
+    .gal-cms-item img { width: 100%; aspect-ratio: 4/4; object-fit: cover; }
+    .gal-cms-ctrl { padding: 10px; display: grid; gap: 8px; }
+
+    .social-row-card {
+      padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card);
+      display: grid; gap: 10px;
+    }
+    .toggle-label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-family: var(--font-mono); font-size: 11px; color: var(--sand); }
+    .toggle-label input { width: 16px; height: 16px; accent-color: var(--sage); }
+
+    .publish-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 16px; border: 1px solid rgba(210,188,160,0.35); border-radius: var(--radius);
+      background: linear-gradient(90deg, rgba(210,188,160,0.09), rgba(111,168,130,0.06));
+      margin-bottom: 18px;
+    }
+
+    /* DIALOGS */
+    dialog {
+      width: min(560px, calc(100vw - 24px)); max-height: 90vh; padding: 0;
+      border: 1px solid var(--line-strong); border-radius: var(--radius);
+      background: #121216; color: var(--ink); box-shadow: 0 24px 80px rgba(0,0,0,0.8);
+    }
+    dialog::backdrop { background: rgba(5, 5, 7, 0.8); backdrop-filter: blur(8px); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .modal-title { font-family: var(--font-display); font-size: 21px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .modal-close { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); font-size: 18px; display: grid; place-items: center; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; max-height: 68vh; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); background: rgba(255,255,255,0.015); flex-wrap: wrap; }
+
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 250;
+      padding: 12px 16px; border: 1px solid var(--sand); border-radius: 3px;
+      background: rgba(16, 16, 20, 0.96); color: var(--ink);
+      font-family: var(--font-mono); font-size: 11.5px; box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      opacity: 0; transform: translateY(10px); pointer-events: none; transition: all .25s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1180px) {
+      .sprint-grid, .metrics-grid, .gal-cms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .calendar-7 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .conveyor-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; width: 280px;
+        transform: translateX(-100%); transition: transform .28s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .burger-btn { display: grid; }
+      .topbar { padding: 0 14px; }
+      .topbar-date, .topbar-divider { display: none; }
+      .workspace { padding: 18px 14px 64px; }
+      .agents-grid, .cms-cards, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .calendar-7 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .sprint-grid, .metrics-grid, .calendar-7, .choice-grid-4 { grid-template-columns: 1fr; }
+      .gal-cms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hide-xs { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="atmosphere" aria-hidden="true"></div>
+
+  <!-- LOCK SCREEN -->
+  <div class="lock-screen" id="lock-screen">
+    <div class="lock-card">
+      <div class="lock-brand">
+        <div class="brand-mark"></div>
+        <div>
+          <div class="brand-title">MASHA <span>//</span> STUDIO</div>
+          <div class="brand-sub">Закрытый пульт управления</div>
+        </div>
+      </div>
+      <div class="lock-note">
+        Вход по ключу доступа GitHub. После первого входа ключ сохранится в браузере, а для других устройств можно скопировать одну <b>ссылку-ключ</b>.
+      </div>
+      <form id="lock-form">
+        <div class="field">
+          <label for="cfg-token">GitHub Token (Fine-grained PAT)</label>
+          <input id="cfg-token" type="password" placeholder="github_pat_..." autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cfg-pub">Публичный репозиторий сайта (владелец/имя)</label>
+          <input id="cfg-pub" type="text" placeholder="например: masha-cine/masha-cine.github.io">
+        </div>
+        <div class="field">
+          <label for="cfg-priv">Приватный репозиторий пульта (для синхронизации)</label>
+          <input id="cfg-priv" type="text" placeholder="например: masha-cine/masha-private (можно оставить пустым)">
+        </div>
+        <div style="display:grid; gap:8px; margin-top:16px;">
+          <button type="submit" class="btn btn-primary" style="height:42px;">Войти и синхронизировать →</button>
+          <button type="button" class="btn btn-mono" id="demo-enter-btn" style="height:38px;">Открыть локально (без GitHub)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-block">
+        <div class="brand-left">
+          <div class="brand-mark"></div>
+          <div>
+            <div class="brand-title">MASHA <span>//</span> STUDIO</div>
+            <div class="brand-sub">Пульт + Витрина</div>
+          </div>
+        </div>
+        <button class="modal-close" id="close-sidebar-btn" style="display:none;">×</button>
+      </div>
+
+      <div class="nav-section-label">Канал и съёмки</div>
+      <nav class="nav-list" id="nav-list">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-item-left"><span class="nav-num">01</span><span class="nav-name">Спринт недели</span></span>
+          <span class="nav-badge" id="badge-sprint">0/9</span>
+        </button>
+        <button class="nav-item" data-view="calendar">
+          <span class="nav-item-left"><span class="nav-num">02</span><span class="nav-name">Календарь (4 нед.)</span></span>
+          <span class="nav-badge">ПН–ВС</span>
+        </button>
+        <button class="nav-item" data-view="conveyor">
+          <span class="nav-item-left"><span class="nav-num">03</span><span class="nav-name">Конвейер смыслов</span></span>
+          <span class="nav-badge">4×5</span>
+        </button>
+        <button class="nav-item" data-view="episodes">
+          <span class="nav-item-left"><span class="nav-num">04</span><span class="nav-name">План выпусков</span></span>
+          <span class="nav-badge" id="badge-episodes">0</span>
+        </button>
+        <button class="nav-item" data-view="agents">
+          <span class="nav-item-left"><span class="nav-num">05</span><span class="nav-name">Агенты Gemini</span></span>
+          <span class="nav-badge" id="badge-agents">5</span>
+        </button>
+        <div class="nav-section-label" style="margin-top:12px;">Визитный сайт</div>
+        <button class="nav-item" data-view="site">
+          <span class="nav-item-left"><span class="nav-num">06</span><span class="nav-name">Сайт и фото</span></span>
+          <span class="nav-badge live" id="badge-pending">LIVE</span>
+        </button>
+        <button class="nav-item" data-view="contacts">
+          <span class="nav-item-left"><span class="nav-num">07</span><span class="nav-name">Связь и соцсети</span></span>
+          <span class="nav-badge">@TG/IG</span>
+        </button>
+      </nav>
+
+      <div class="nav-section-label">Быстрый запуск Gemini</div>
+      <div class="sidebar-agents" id="sidebar-agents"></div>
+
+      <div class="cloud-box">
+        <div class="cloud-status">
+          <span id="cloud-status-txt"><span class="cloud-dot local"></span>Локальный режим</span>
+          <button class="btn-mono" id="open-auth-btn" style="color:var(--sand);">⚙ Ключ</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <button class="btn btn-sm btn-mono" id="sync-cloud-btn" title="Сохранить календарь и план в приватный репозиторий">☁ Синхр.</button>
+          <button class="btn btn-sm btn-mono" id="copy-magic-btn" title="Скопировать ссылку для входа с телефона/планшета">🔑 Ссылка</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="burger-btn" id="burger-btn" aria-label="Меню">☰</button>
+        <span class="page-kicker" id="topbar-kicker">01 // ПРОИЗВОДСТВЕННЫЙ СПРИНТ</span>
+        <span class="topbar-divider"></span>
+        <span class="topbar-date" id="topbar-date"></span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-mono hide-xs" id="focus-toggle" aria-pressed="false">[ ФОКУС: OFF ]</button>
+        <a class="btn btn-mono hide-xs" href="./index.html" target="_blank" rel="noopener noreferrer">Открыть сайт ↗</a>
+        <button class="btn btn-primary" id="top-publish-btn">🚀 На сайт</button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+
+      <!-- VIEW 1: SPRINT -->
+      <section class="view active" id="view-dashboard">
+        <div class="view-header">
+          <div>
+            <div class="view-eyebrow">Операционный пульт</div>
+            <h1 class="view-title">Таймлайн <span>производства.</span></h1>
+            <p class="view-desc">Ритм по свободным дням (Вторник, Пятница, Выходные). Прогресс сохраняется и синхронизируется с облаком.</p>
+          </div>
+          <button class="btn btn-mono" id="reset-sprint-btn">↺ Сбросить галочки</button>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card accent-sage">
+            <div class="metric-label">Прогресс спринта</div>
+            <div class="metric-val" id="stat-progress">0%</div>
+            <div class="metric-sub" id="stat-progress-sub">0 из 9 этапов</div>
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" id="stat-progress-bar" style="width:0%"></div></div>
+          </div>
+          <div class="metric-card accent-red">
+            <div class="metric-label">Цель на неделю</div>
+            <div class="metric-val">1 YT + 5 TT</div>
+            <div class="metric-sub">Дубль Reels + 2 фото IG</div>
+          </div>
+          <div class="metric-card accent-sky">
+            <div class="metric-label">Активный выпуск</div>
+            <div class="metric-val" id="stat-active-ep" style="font-size:20px; padding-top:4px;">—</div>
+            <div class="metric-sub" id="stat-active-ep-sub">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">На витрине сайта</div>
+            <div class="metric-val" id="stat-site-summary">0 вып. / 0 фото</div>
+            <div class="metric-sub">Управляется во вкладке 06</div>
+          </div>
+        </div>
+
+        <div class="section-bar"><h3>Шаблон недели (ВТ · ПТ · СБ · ВС)</h3><span class="rule"></span></div>
+        <div class="sprint-grid" id="sprint-grid"></div>
+      </section>
+
+      <!-- VIEW 2: CALENDAR -->
+      <section class="view" id="view-calendar">
+        <div class="view-header">
+          <div>
+            <div class="view-eyebrow">Расписание наперёд</div>
+            <h1 class="view-title">Календарь <span>постинга и съёмок.</span></h1>
+            <p class="view-desc">7 дней на 4 недели вперёд по алгоритму «Сэндвич». Нажми на слот, чтобы изменить или отметить.</p>
+          </div>
+          <div class="week-switcher" id="week-switcher"></div>
+        </div>
+        <div class="calendar-7" id="calendar-grid"></div>
+      </section>
+
+      <!-- VIEW 3: CONVEYOR -->
+      <section class="view" id="view-conveyor">
+        <div class="view-header">
+          <div>
+            <div class="view-eyebrow">Архитектура контента</div>
+            <h1 class="view-title">Динамический <span>конвейер.</span></h1>
+            <p class="view-desc">Плейлист × Психологический фильтр × Театральный приём.</p>
+          </div>
+        </div>
+        <div class="conveyor-layout">
+          <div class="conveyor-stage">
+            <div class="section-bar" style="margin-top:0;"><h3>01 // Плейлист</h3><span class="rule"></span></div>
+            <div class="choice-grid-4" id="conveyor-playlists"></div>
+            <div class="section-bar"><h3>02 // Психологический фильтр</h3><span class="rule"></span></div>
+            <div class="filter-chips" id="conveyor-filters"></div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <input id="custom-filter-input" type="text" placeholder="Добавить свой фильтр..." style="flex:1; padding:8px 11px; border:1px solid var(--line-strong); border-radius:3px; background:rgba(0,0,0,0.4);">
+              <button class="btn btn-mono" id="add-filter-btn">+ Фильтр</button>
+            </div>
+            <div class="section-bar"><h3>03 // Театральный приём</h3><span class="rule"></span></div>
+            <div class="choice-grid-4" id="conveyor-theatre"></div>
+          </div>
+
+          <aside class="builder-preview">
+            <div class="view-eyebrow" style="margin-bottom:4px;">Сборка выпуска</div>
+            <h2 style="font-family:var(--font-display); font-size:24px; text-transform:uppercase;">Концепт-карта</h2>
+            <div class="formula-box" id="conveyor-formula"></div>
+            <div class="field"><label for="conv-title">Рабочее название</label><input id="conv-title" type="text" placeholder="Например: Зачем мы всегда бежим"></div>
+            <div class="field">
+              <label for="conv-week">Неделя</label>
+              <select id="conv-week">
+                <option value="1">Неделя 1</option><option value="2">Неделя 2</option>
+                <option value="3">Неделя 3</option><option value="4">Неделя 4</option>
+              </select>
+            </div>
+            <div class="field"><label for="conv-notes">Главная мысль / Завязка</label><textarea id="conv-notes"></textarea></div>
+            <button class="btn btn-primary" id="save-conveyor-ep" style="width:100%; height:40px;">В план выпусков →</button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 4: EPISODES PLAN -->
+      <section class="view" id="view-episodes">
+        <div class="view-header">
+          <div>
+            <div class="view-eyebrow">База выпусков</div>
+            <h1 class="view-title">План <span>и архив серий.</span></h1>
+            <p class="view-desc">Любой выпуск из плана можно в один клик отправить на визитный сайт кнопкой «На сайт».</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-mono" id="export-csv-btn">↓ CSV</button>
+            <button class="btn btn-primary" id="add-ep-btn-2">+ Новый выпуск</button>
+          </div>
+        </div>
+        <div class="toolbar-row">
+          <div class="pill-filters" id="ep-filter-bar">
+            <button class="pill-btn active" data-pl="all">Все</button>
+            <button class="pill-btn" data-pl="Кулинария и ремесло">Кулинария</button>
+            <button class="pill-btn" data-pl="Зима и погода">Зима</button>
+            <button class="pill-btn" data-pl="Город и учёба">Город</button>
+            <button class="pill-btn" data-pl="Люди и моменты">Люди</button>
+          </div>
+        </div>
+        <div class="ep-table-wrap">
+          <table class="ep-table">
+            <thead>
+              <tr><th>Неделя</th><th>Название</th><th>Плейлист × Фильтр</th><th>Статус</th><th>Волна 2</th><th style="text-align:right;">Действия</th></tr>
+            </thead>
+            <tbody id="episodes-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 5: GEMINI AGENTS -->
+      <section class="view" id="view-agents">
+        <div class="view-header">
+          <div>
+            <div class="view-eyebrow">Интеграция ИИ</div>
+            <h1 class="view-title">Агенты <span>Gemini.</span></h1>
+            <p class="view-desc">Ссылки на чаты и Gems. Для агента сайта можно скопировать готовый промпт — Маша скидывает ему черновики, а он выдаёт JSON прямо под кнопку «Вставить из Gemini».</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sage" id="copy-gemini-prompt-btn">✦ Скопировать промпт агента сайта</button>
+            <button class="btn btn-primary" id="add-agent-btn">+ Агент</button>
+          </div>
+        </div>
+        <div class="agents-grid" id="agents-grid"></div>
+      </section>
+
+      <!-- VIEW 6: SITE CMS -->
+      <section class="view" id="view-site">
+        <div class="view-header">
+          <div>
+            <div class="view-eyebrow">Управление витриной</div>
+            <h1 class="view-title">Сайт <span>и медиа.</span></h1>
+            <p class="view-desc">Загружай любые тяжёлые фото (хоть по 10 МБ) — пульт сам поправит поворот, обрежет метаданные и сожмёт в WebP (главные бережно до ~1.5–2 МБ, галерею до ~500–700 КБ). Пустые разделы скрываются с сайта автоматически.</p>
+          </div>
+        </div>
+
+        <div class="publish-bar">
+          <div>
+            <div style="font-weight:600; font-size:13.5px;" id="pending-summary">Готово к публикации</div>
+            <div style="font-size:11.5px; color:var(--muted);">Изменения улетят в <code>content.json</code> и папку <code>img/</code> на GitHub</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sage" id="open-gemini-paste-btn">✨ Вставить ответ из Gemini</button>
+            <button class="btn btn-mono" id="reload-site-btn">↻ Загрузить с сайта</button>
+            <button class="btn btn-mono" id="download-content-btn">↓ JSON</button>
+            <button class="btn btn-primary" id="publish-site-btn">🚀 Опубликовать на сайт</button>
+          </div>
+        </div>
+
+        <div class="subtabs" id="site-subtabs">
+          <button class="subtab-btn active" data-sub="hero">Главное и О себе</button>
+          <button class="subtab-btn" data-sub="site-eps">Выпуски (<span id="cnt-site-eps">0</span>)</button>
+          <button class="subtab-btn" data-sub="gallery">Галерея (<span id="cnt-gallery">0</span>)</button>
+          <button class="subtab-btn" data-sub="shop">Лавка (<span id="cnt-shop">0</span>)</button>
+        </div>
+
+        <!-- SUBVIEW: HERO & ABOUT -->
+        <div class="subview active" id="sub-hero">
+          <div class="grid-2">
+            <div class="card-panel">
+              <div class="section-bar" style="margin-top:0;"><h3>Главный экран (Hero)</h3><span class="rule"></span></div>
+              <div class="grid-2">
+                <div class="field"><label>Город в шапке</label><input id="s-hero-city" type="text"></div>
+                <div class="field"><label>Заголовок (строка 1)</label><input id="s-hero-t1" type="text"></div>
+              </div>
+              <div class="field"><label>Заголовок (акцентная строка 2)</label><input id="s-hero-t2" type="text"></div>
+              <div class="field"><label>Описание под заголовком</label><textarea id="s-hero-lead"></textarea></div>
+              <div class="grid-2">
+                <div class="field"><label>Подпись камеры (EXIF)</label><input id="s-hero-exif1" type="text"></div>
+                <div class="field"><label>Локация съёмки</label><input id="s-hero-exif2" type="text"></div>
+              </div>
+              <div class="field">
+                <label>Главное фото (бережное сжатие WebP до ~2 МБ)</label>
+                <div class="upload-box">
+                  <img id="prev-hero-img" class="upload-preview" hidden>
+                  <div id="info-hero-img" class="compress-badge" hidden></div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                    <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                      Выбрать фото
+                      <input type="file" id="file-hero-img" accept="image/*" hidden>
+                    </label>
+                    <button type="button" class="btn btn-danger btn-sm" id="clear-hero-img">Убрать</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-panel">
+              <div class="section-bar" style="margin-top:0;"><h3>Блок «О себе»</h3><span class="rule"></span></div>
+              <div class="field"><label>Главная цитата (выдели &lt;span&gt;...&lt;/span&gt; для акцента)</label><textarea id="s-about-quote" style="min-height:56px;"></textarea></div>
+              <div class="field"><label>Абзац 1</label><textarea id="s-about-p1"></textarea></div>
+              <div class="field"><label>Абзац 2</label><textarea id="s-about-p2"></textarea></div>
+              <div class="field">
+                <label>Портрет в блок «О себе» (бережное сжатие WebP до ~2 МБ)</label>
+                <div class="upload-box">
+                  <img id="prev-about-img" class="upload-preview" hidden>
+                  <div id="info-about-img" class="compress-badge" hidden></div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                    <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                      Выбрать фото
+                      <input type="file" id="file-about-img" accept="image/*" hidden>
+                    </label>
+                    <button type="button" class="btn btn-danger btn-sm" id="clear-about-img">Убрать</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW: SITE EPISODES -->
+        <div class="subview" id="sub-site-eps">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; flex-wrap:wrap;">
+            <span style="color:var(--muted); font-size:13px;">Первый выпуск с галочкой «Премьера» встаёт на главный экран. Для каждого выпуска можно выбрать свой визуальный стиль.</span>
+            <button class="btn btn-primary" id="add-site-ep-btn">+ Добавить выпуск на сайт</button>
+          </div>
+          <div class="cms-cards" id="site-eps-list"></div>
+        </div>
+
+        <!-- SUBVIEW: GALLERY -->
+        <div class="subview" id="sub-gallery">
+          <div class="upload-box" style="padding:22px;">
+            <div style="font-weight:600;">Массовая загрузка фото в галерею</div>
+            <div style="font-size:12px; color:var(--muted);">Можно выбрать сразу несколько фото с телефона или ноута (автоповорот + WebP ~500–700 КБ)</div>
+            <label class="btn btn-primary" style="cursor:pointer;">
+              + Выбрать фотографии
+              <input type="file" id="file-gallery-bulk" accept="image/*" multiple hidden>
+            </label>
+          </div>
+          <div class="gal-cms-grid" id="site-gallery-list"></div>
+        </div>
+
+        <!-- SUBVIEW: SHOP -->
+        <div class="subview" id="sub-shop">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; flex-wrap:wrap;">
+            <span style="color:var(--muted); font-size:13px;">Если товаров нет — раздел «Лавка» и корзина полностью скрываются с сайта.</span>
+            <button class="btn btn-primary" id="add-shop-btn">+ Добавить товар / дроп</button>
+          </div>
+          <div class="cms-cards" id="site-shop-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: CONTACTS & SOCIALS -->
+      <section class="view" id="view-contacts">
+        <div class="view-header">
+          <div>
+            <div class="view-eyebrow">Точки контакта</div>
+            <h1 class="view-title">Связь <span>и соцсети.</span></h1>
+            <p class="view-desc">Укажи юзернеймы Telegram и Instagram* — они автоматически подставятся во все кнопки связи и предзаказа из Лавки. Любую соцсеть можно включить или скрыть тумблером.</p>
+          </div>
+          <button class="btn btn-primary" id="publish-contacts-btn">🚀 Опубликовать на сайт</button>
+        </div>
+
+        <div class="card-panel" style="margin-bottom:20px;">
+          <div class="section-bar" style="margin-top:0;"><h3>Прямая связь (Заявки и Лавка)</h3><span class="rule"></span></div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cnt-tg">Telegram юзернейм (без https://, просто @username)</label>
+              <input id="cnt-tg" type="text" placeholder="@masha_studio">
+            </div>
+            <div class="field">
+              <label for="cnt-ig">Instagram* юзернейм (просто @username)</label>
+              <input id="cnt-ig" type="text" placeholder="@masha.film">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="cnt-ctitle">Заголовок блока сотрудничества</label><input id="cnt-ctitle" type="text"></div>
+            <div class="field"><label for="cnt-cdesc">Описание блока сотрудничества</label><input id="cnt-cdesc" type="text"></div>
+          </div>
+        </div>
+
+        <div class="section-bar"><h3>Карточки площадок на сайте</h3><span class="rule"></span></div>
+        <div class="grid-2" id="socials-editor-grid"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: GEMINI SMART PASTE -->
+  <dialog id="gemini-paste-modal">
+    <div class="modal-head">
+      <div class="modal-title">✨ Вставить ответ из Gemini</div>
+      <button class="modal-close" data-close-modal>×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+        Скопируй ответ агента Gemini (можно прямо целиком с текстом — пульт сам вытащит JSON-блок) и вставь сюда. Новый выпуск, товар или тексты подставятся автоматически.
+      </p>
+      <div class="field">
+        <label for="gemini-json-input">Ответ Gemini</label>
+        <textarea id="gemini-json-input" rows="9" placeholder='{"type": "episode", "title": "...", "desc": "...", "points": ["..."], "preset": "warm-film"}'></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-mono" id="copy-prompt-in-modal">Скопировать промпт</button>
+      <button type="button" class="btn" data-close-modal>Отмена</button>
+      <button type="button" class="btn btn-primary" id="apply-gemini-json-btn">Применить →</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL: SITE EPISODE EDITOR -->
+  <dialog id="site-ep-modal">
+    <div class="modal-head">
+      <div class="modal-title" id="sep-modal-title">Выпуск на сайте</div>
+      <button class="modal-close" data-close-modal>×</button>
+    </div>
+    <form id="site-ep-form">
+      <div class="modal-body">
+        <input type="hidden" id="sep-id">
+        <div class="grid-2">
+          <div class="field"><label>Номер (например EP // 01)</label><input id="sep-num" type="text" placeholder="EP // 01"></div>
+          <div class="field"><label>Категория / Плейлист</label><input id="sep-cat" type="text" placeholder="Город и учёба"></div>
+        </div>
+        <div class="field"><label>Заголовок выпуска</label><input id="sep-title" type="text" required></div>
+        <div class="grid-2">
+          <div class="field"><label>Длительность</label><input id="sep-dur" type="text" placeholder="05:40"></div>
+          <div class="field"><label>Ссылка на YouTube</label><input id="sep-url" type="url" placeholder="https://youtu.be/..."></div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Визуальный стиль (Пресет)</label>
+            <select id="sep-preset">
+              <option value="warm-film">Тёплая плёнка (песочный)</option>
+              <option value="night-neon">Ночной неон (тёмный + красный)</option>
+              <option value="light-diary">Светлый дневник (бумага)</option>
+              <option value="cinema-noir">Кино-нуар (строгий ч/б)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Акцентный цвет</label>
+            <input id="sep-accent" type="color" value="#dcc3a1" style="height:39px; padding:3px;">
+          </div>
+        </div>
+        <div class="field"><label>Описание</label><textarea id="sep-desc"></textarea></div>
+        <div class="field"><label>Чипы / факты (через запятую)</label><input id="sep-chips" type="text" placeholder="×141 по населению, 3 правила"></div>
+        <div class="field"><label>Тезисы (каждый с новой строки)</label><textarea id="sep-points" rows="4" placeholder="01 // Первая мысль&#10;02 // Вторая мысль"></textarea></div>
+        <label class="toggle-label" style="margin-bottom:12px;">
+          <input type="checkbox" id="sep-premiere">
+          <span>Сделать главной премьерой на сайте</span>
+        </label>
+        <div class="field">
+          <label>Обложка выпуска (WebP до ~1.5 МБ)</label>
+          <div class="upload-box">
+            <img id="prev-sep-img" class="upload-preview" hidden>
+            <div id="info-sep-img" class="compress-badge" hidden></div>
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+              Загрузить обложку
+              <input type="file" id="file-sep-img" accept="image/*" hidden>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="sep-delete-btn" style="margin-right:auto;">Удалить</button>
+        <button type="button" class="btn" data-close-modal>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: SHOP ITEM EDITOR -->
+  <dialog id="shop-modal">
+    <div class="modal-head">
+      <div class="modal-title">Товар в Лавке</div>
+      <button class="modal-close" data-close-modal>×</button>
+    </div>
+    <form id="shop-form">
+      <div class="modal-body">
+        <input type="hidden" id="sh-id">
+        <div class="field"><label>Название</label><input id="sh-title" type="text" required></div>
+        <div class="grid-2">
+          <div class="field"><label>Бейдж (например ПРЕДЗАКАЗ / DIGITAL)</label><input id="sh-badge" type="text" placeholder="ПРЕДЗАКАЗ"></div>
+          <div class="field"><label>Цена (₽)</label><input id="sh-price" type="number" min="0" value="490"></div>
+        </div>
+        <div class="field"><label>Короткое описание</label><textarea id="sh-desc"></textarea></div>
+        <div class="field">
+          <label>Фото товара (WebP ~500 КБ)</label>
+          <div class="upload-box">
+            <img id="prev-sh-img" class="upload-preview" hidden>
+            <div id="info-sh-img" class="compress-badge" hidden></div>
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+              Загрузить фото
+              <input type="file" id="file-sh-img" accept="image/*" hidden>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="sh-delete-btn" style="margin-right:auto;">Удалить</button>
+        <button type="button" class="btn" data-close-modal>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: CALENDAR EVENT -->
+  <dialog id="event-modal">
+    <div class="modal-head"><div class="modal-title" id="event-modal-title">Слот календаря</div><button class="modal-close" data-close-modal>×</button></div>
+    <form id="event-form">
+      <div class="modal-body">
+        <input type="hidden" id="ev-id">
+        <div class="field"><label>Задача</label><input id="ev-title" type="text" required></div>
+        <div class="grid-2">
+          <div class="field"><label>Тип</label>
+            <select id="ev-type"><option value="tt">TikTok + Reels</option><option value="yt">YouTube</option><option value="ig">IG Фото</option><option value="prod">Продакшн</option><option value="wave2">Волна 2</option></select>
+          </div>
+          <div class="field"><label>Время</label><input id="ev-time" type="text"></div>
+        </div>
+        <div class="field"><label>Заметка</label><textarea id="ev-sub"></textarea></div>
+        <label class="toggle-label"><input type="checkbox" id="ev-done"><span>Выполнено</span></label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="ev-delete-btn" style="margin-right:auto;">Удалить</button>
+        <button type="button" class="btn" data-close-modal>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: AGENT -->
+  <dialog id="agent-modal">
+    <div class="modal-head"><div class="modal-title">Агент Gemini</div><button class="modal-close" data-close-modal>×</button></div>
+    <form id="agent-form">
+      <div class="modal-body">
+        <input type="hidden" id="ag-id">
+        <div class="field"><label>Название</label><input id="ag-name" type="text" required></div>
+        <div class="field"><label>Роль / Этап</label><input id="ag-role" type="text"></div>
+        <div class="field"><label>Ссылка на чат Gemini / Gem</label><input id="ag-url" type="url" placeholder="https://gemini.google.com/..."></div>
+        <div class="field"><label>Описание</label><textarea id="ag-desc"></textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="ag-delete-btn" style="margin-right:auto;">Удалить</button>
+        <button type="button" class="btn" data-close-modal>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: PLAN EPISODE -->
+  <dialog id="episode-modal">
+    <div class="modal-head"><div class="modal-title">Выпуск в плане</div><button class="modal-close" data-close-modal>×</button></div>
+    <form id="episode-form">
+      <div class="modal-body">
+        <input type="hidden" id="ep-id">
+        <div class="field"><label>Название</label><input id="ep-title" type="text" required></div>
+        <div class="grid-2">
+          <div class="field"><label>Плейлист</label>
+            <select id="ep-playlist"><option>Кулинария и ремесло</option><option>Зима и погода</option><option>Город и учёба</option><option>Люди и моменты</option></select>
+          </div>
+          <div class="field"><label>Неделя</label>
+            <select id="ep-week"><option value="1">Неделя 1</option><option value="2">Неделя 2</option><option value="3">Неделя 3</option><option value="4">Неделя 4</option></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Фильтр</label><input id="ep-filter" type="text" required></div>
+          <div class="field"><label>Театр</label>
+            <select id="ep-theatre"><option>Контраст миров</option><option>От хаоса к порядку</option><option>Петля времени</option><option>Говорящая деталь</option></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Статус</label>
+            <select id="ep-status"><option value="idea">Идея</option><option value="script">Сценарий</option><option value="shoot">Съёмка</option><option value="edit">Монтаж</option><option value="done">Вышло</option></select>
+          </div>
+          <div class="field"><label>Волна 2</label><input id="ep-wave2" type="text"></div>
+        </div>
+        <div class="field"><label>Заметки</label><textarea id="ep-notes"></textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="ep-delete-btn" style="margin-right:auto;">Удалить</button>
+        <button type="button" class="btn" data-close-modal>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const PANEL_KEY = 'masha_panel_v2';
+      const SITE_KEY = 'masha_site_draft_v2';
+      const CFG_KEY = 'masha_gh_cfg_v2';
+
+      const GEMINI_SITE_PROMPT = `Ты — редактор и креативный продюсер визитного сайта «MASHA // STUDIO» (повседневная психология и кино из обычной жизни, Москва/Саров).
+Я буду присылать тебе черновики, сценарии, мысли или голосовые о новом видео, товаре или обновлении сайта.
+Твоя задача: придумать сильный атмосферный заголовок, короткое живое описание, 3 лаконичных тезиса, 2–3 чипа-факта и подобрать подходящий визуальный пресет оформления ("warm-film", "night-neon", "light-diary" или "cinema-noir") и акцентный HEX-цвет.
+
+В конце КАЖДОГО ответа выдавай готовый JSON-блок строго в таком формате (чтобы я вставила его одной кнопкой в пульт):
+\`\`\`json
+{
+  "type": "episode",
+  "num": "EP // 01",
+  "cat": "Город и учёба",
+  "title": "Короткий киношный заголовок",
+  "duration": "05:40",
+  "url": "",
+  "isPremiere": true,
+  "preset": "warm-film",
+  "accent": "#dcc3a1",
+  "desc": "Атмосферное описание в 2–3 предложения без канцелярита.",
+  "chips": ["факт 1", "факт 2", "факт 3"],
+  "points": [
+    "01 // Первый тезис",
+    "02 // Второй тезис",
+    "03 // Третий тезис"
+  ]
+}
+\`\`\`
+Если я прошу добавить товар в Лавку, используй "type": "shop" с полями title, badge, price (число), desc.`;
+
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+      function showToast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(showToast._tm);
+        showToast._tm = setTimeout(() => t.classList.remove('show'), 3000);
+      }
+
+      // UTF-8 safe Base64 for GitHub API
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+      function base64ToUtf8(b64) {
+        const bin = atob(b64.replace(/\s/g, ''));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+
+      // ============================================================
+      // IMAGE COMPRESSOR (WebP, 2 levels, auto-EXIF, metadata strip)
+      // ============================================================
+      // level: 'hero' (max 2200px, ~1.5-2MB cap) | 'gallery' (max 1600px, ~500-700KB target)
+      async function compressImage(file, level = 'gallery') {
+        const maxDim = level === 'hero' ? 2200 : 1600;
+        const maxBytes = level === 'hero' ? 1.9 * 1024 * 1024 : 700 * 1024;
+        let q = level === 'hero' ? 0.90 : 0.82;
+
+        // createImageBitmap natively applies EXIF orientation and strips metadata when drawn to canvas
+        let bmp;
+        try {
+          bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        } catch {
+          bmp = await new Promise((res, rej) => {
+            const img = new Image();
+            img.onload = () => res(img);
+            img.onerror = rej;
+            img.src = URL.createObjectURL(file);
+          });
+        }
+
+        let w = bmp.width, h = bmp.height;
+        if (Math.max(w, h) > maxDim) {
+          const ratio = maxDim / Math.max(w, h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bmp, 0, 0, w, h);
+        if (bmp.close) bmp.close();
+
+        let blob = await new Promise(res => canvas.toBlob(res, 'image/webp', q));
+        while (blob && blob.size > maxBytes && q > 0.45) {
+          q -= 0.08;
+          blob = await new Promise(res => canvas.toBlob(res, 'image/webp', q));
+        }
+
+        const dataUrl = await new Promise(res => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.readAsDataURL(blob);
+        });
+        const base64 = dataUrl.split(',')[1];
+        const safeName = `${level}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.webp`;
+        return {
+          path: `img/${safeName}`,
+          base64,
+          previewUrl: dataUrl,
+          origMB: (file.size / 1048576).toFixed(2),
+          newKB: Math.round(blob.size / 1024)
+        };
+      }
+
+      // ============================================================
+      // GITHUB REST API HELPERS
+      // ============================================================
+      let ghCfg = loadCfg();
+      let pendingFiles = {}; // path -> { base64, previewUrl }
+
+      function loadCfg() {
+        try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch { return {}; }
+      }
+      function saveCfg(c) {
+        ghCfg = c;
+        localStorage.setItem(CFG_KEY, JSON.stringify(c));
+        updateCloudStatus();
+      }
+
+      async function ghGetFile(repo, path) {
+        const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=main&t=${Date.now()}`, {
+          headers: { 'Authorization': `Bearer ${ghCfg.token}`, 'Accept': 'application/vnd.github+json' }
+        });
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error(`GitHub GET ${path}: ${res.status}`);
+        return await res.json();
+      }
+
+      async function ghPutFile(repo, path, base64Content, message) {
+        let sha;
+        const existing = await ghGetFile(repo, path).catch(() => null);
+        if (existing && existing.sha) sha = existing.sha;
+        const body = { message, content: base64Content };
+        if (sha) body.sha = sha;
+        const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${ghCfg.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `HTTP ${res.status}`);
+        }
+        return await res.json();
+      }
+
+      function updateCloudStatus() {
+        const connected = Boolean(ghCfg.token && ghCfg.pubRepo);
+        $('cloud-status-txt').innerHTML = connected
+          ? `<span class="cloud-dot"></span>${esc(ghCfg.pubRepo.split('/')[1] || 'GitHub')}`
+          : `<span class="cloud-dot local"></span>Локальный режим`;
+      }
+
+      function updatePendingUI() {
+        const count = Object.keys(pendingFiles).length;
+        $('badge-pending').textContent = count ? `+${count}` : 'LIVE';
+        $('pending-summary').textContent = count
+          ? `В очереди ${count} новых фото (WebP) + обновлённый content.json`
+          : 'Все медиа готовы — нажми «Опубликовать», чтобы обновить сайт';
+      }
+
+      // ============================================================
+      // DEFAULT DATA (PANEL + SITE)
+      // ============================================================
+      const PLAYLISTS = [
+        { id: 'pl1', num: '01', name: 'Кулинария и ремесло', sub: 'Ночная кухня, ритуалы, текстуры' },
+        { id: 'pl2', num: '02', name: 'Зима и погода', sub: 'Снег, дождь, тепло внутри' },
+        { id: 'pl3', num: '03', name: 'Город и учёба', sub: 'Ритм Москвы, дедлайны, привычки' },
+        { id: 'pl4', num: '04', name: 'Люди и моменты', sub: 'Друзья, вечера, тишина вдвоём' }
+      ];
+      const THEATRE_TEMPLATES = [
+        { id: 'th1', num: 'Т-01', name: 'Контраст миров', sub: 'Шумная улица → тихая тёплая комната' },
+        { id: 'th2', num: 'Т-02', name: 'От хаоса к порядку', sub: 'Суета → цельный ритуал и инсайт' },
+        { id: 'th3', num: 'Т-03', name: 'Петля времени', sub: 'Начало и финал в одном кадре с новым смыслом' },
+        { id: 'th4', num: 'Т-04', name: 'Говорящая деталь', sub: 'История вокруг одного предмета' }
+      ];
+      const DEFAULT_SPRINT = [
+        { day: 'Вторник', tag: 'Подготовка', tagClass: '', sub: 'Сценарии и смыслы', tasks: [
+          { id: 's1', step: 'ШАГ 01', title: 'Большой сценарий YouTube (5–10 мин)', note: 'Психологический фильтр и план кадров.', agentId: 'ag1', done: false },
+          { id: 's2', step: 'ШАГ 02', title: 'Микро-сценарии (ТТ 1–3)', note: 'Острые хуки для вертикалок.', agentId: 'ag2', done: false }
+        ]},
+        { day: 'Пятница', tag: 'Съёмка', tagClass: 'shoot', sub: 'X-S20 + Tamron 17–70', tasks: [
+          { id: 's3', step: 'ШАГ 03', title: 'Съёмка основы YouTube (Open Gate)', note: 'Атмосфера, свет и мизансцены.', agentId: 'ag4', done: false },
+          { id: 's4', step: 'ШАГ 04', title: 'Параллельная съёмка ТТ 1–3', note: 'Бэкстейдж и хуки в том же свете.', agentId: 'ag2', done: false }
+        ]},
+        { day: 'Суббота', tag: 'Монтаж', tagClass: 'edit', sub: 'Сборка + фото', tasks: [
+          { id: 's5', step: 'ШАГ 05', title: 'Монтаж YouTube и нарезка ТТ 1–3', note: 'Главный ролик + 3 вертикалки.', agentId: null, done: false },
+          { id: 's6', step: 'ШАГ 06', title: 'Съёмка ТТ 4–5 (Обзоры)', note: 'Живая речь после монтажа.', agentId: 'ag2', done: false },
+          { id: 's7', step: 'ШАГ 07', title: 'Эстетичные фото для IG и сайта', note: 'Детали, свет, атмосфера.', agentId: 'ag3', done: false }
+        ]},
+        { day: 'Воскресенье', tag: 'Упаковка', tagClass: 'launch', sub: 'Премьера и сайт', tasks: [
+          { id: 's8', step: 'ШАГ 08', title: 'Упаковка выпуска + публикация на сайт', note: 'Прогнать через агента сайта и залить фото.', agentId: 'ag5', done: false },
+          { id: 's9', step: 'ШАГ 09', title: 'Премьера YouTube 18:00–20:00', note: 'Схема «Сэндвич».', agentId: null, done: false }
+        ]}
+      ];
+
+      function buildWeekSchedule(w, ep, prev, startStr) {
+        const base = new Date(startStr);
+        const days = ['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'];
+        const roles = ['Трафик','Свободна · Сценарии','Трафик','Закулисье','Свободна · Съёмка','Выходной · Монтаж','Премьера YT'];
+        const res = days.map((dow, i) => {
+          const d = new Date(base); d.setDate(base.getDate() + i);
+          return {
+            dow, date: `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`,
+            role: roles[i], free: i===1||i===4||i===5, premiere: i===6, events: []
+          };
+        });
+        res[0].events.push({ id:`w${w}-1`, type:'tt', time:'18:00', done:false, title:`TikTok №3 → «${prev}»`, sub:'Дубль в Reels' });
+        res[1].events.push({ id:`w${w}-2`, type:'prod', time:'1–2ч', done:false, title:`Сценарий: «${ep}»`, sub:'Большой текст + ТТ 1–3' });
+        res[2].events.push({ id:`w${w}-3`, type:'tt', time:'18:00', done:false, title:`TikTok №4 → «${prev}»`, sub:'Красивый кусок на сохранения' });
+        res[3].events.push({ id:`w${w}-4`, type:w>=3?'wave2':'tt', time:'18:00', done:false, title:w>=3?'Вторая волна (+30д)':`TikTok №5 → «${prev}»`, sub:'Закулисье / разбор' });
+        res[4].events.push({ id:`w${w}-5`, type:'prod', time:'3–4ч', done:false, title:`Съёмка: «${ep}»`, sub:'X-S20 Open Gate' }, { id:`w${w}-6`, type:'tt', time:'19:00', done:false, title:`Тизер ДО №1 → «${ep}»`, sub:'Острый хук' });
+        res[5].events.push({ id:`w${w}-7`, type:'prod', time:'3–4ч', done:false, title:'Монтаж + фото', sub:'YouTube + нарезка + кадры' }, { id:`w${w}-8`, type:'tt', time:'18:00', done:false, title:`Тизер ДО №2 → «${ep}»`, sub:'Анонс на завтра' });
+        res[6].events.push({ id:`w${w}-9`, type:'yt', time:'19:00', done:false, title:`ПРЕМЬЕРА YT: «${ep}»`, sub:'Выход + обновление сайта' });
+        return res;
+      }
+
+      const DEFAULT_PANEL = {
+        focusMode: false, activeView: 'dashboard', activeWeek: 1, epFilter: 'all',
+        sprint: DEFAULT_SPRINT,
+        filters: ['А. Внутренние конфликты и страхи','Б. Состояния, выгорание и пауза','В. Ностальгия, время и память','Г. Отношения и одиночество','Д. Перфекционизм и право на ошибку'],
+        agents: [
+          { id:'ag1', code:'AGENT // 01', name:'Сценарист YouTube', role:'Вторник · 5–10 мин', url:'', desc:'Разворачивает тему через психологический фильтр и театральную дугу.' },
+          { id:'ag2', code:'AGENT // 02', name:'Хуки TikTok / Reels', role:'Вторник & Суббота', url:'', desc:'Генерирует 3 сценарных хука и 2 идеи обзоров после монтажа.' },
+          { id:'ag3', code:'AGENT // 03', name:'Визуал Instagram', role:'Суббота & Воскресенье', url:'', desc:'Темы фото-каруселей, подписи и обложки.' },
+          { id:'ag4', code:'AGENT // 04', name:'Режиссёр кадра X-S20', role:'Пятница · Раскадровка', url:'', desc:'Раскладывает сценарий на кадры под Fujifilm X-S20.' },
+          { id:'ag5', code:'AGENT // 05', name:'Редактор сайта (JSON)', role:'Воскресенье · Витрина', url:'', desc:'Превращает черновики и сценарии в готовый JSON для кнопки «Вставить из Gemini».' }
+        ],
+        episodes: [
+          { id:'ep1', week:1, title:'Шум внутри: зачем мы всегда бежим', playlist:'Город и учёба', filter:'Б. Состояния, выгорание и пауза', theatre:'Контраст миров', status:'script', wave2:'30.12', notes:'Вечерняя Москва → тёплая кухня.' }
+        ],
+        weeks: {
+          1: buildWeekSchedule(1, 'Шум внутри', 'Пилот', '2026-11-30'),
+          2: buildWeekSchedule(2, 'Ночная кухня', 'Шум внутри', '2026-12-07'),
+          3: buildWeekSchedule(3, 'Первый снег', 'Ночная кухня', '2026-12-14'),
+          4: buildWeekSchedule(4, 'Право молчать', 'Первый снег', '2026-12-21')
+        }
+      };
+
+      const DEFAULT_SITE = {
+        meta: { brand: 'MASHA // STUDIO', title: 'MASHA // Повседневная психология и кино из жизни', footerLeft: '© 2026 MASHA // STUDIO — ПОВСЕДНЕВНАЯ ПСИХОЛОГИЯ', footerRight: 'СНЯТО НА FUJIFILM X-S20 · МОСКВА / САРОВ' },
+        hero: { city:'МОСКВА', titleTop:'КИНО ИЗ', titleAccent:'ОБЫЧНОЙ ЖИЗНИ.', lead:'Привет, я <strong>Маша</strong>. Снимаю атмосферные видео-эссе про повседневную психологию, переезд из закрытого города в мегаполис и умение не потерять себя в шуме миллионов.', image:'', exifTop:'FUJIFILM X-S20 · TAMRON 17–70 F/2.8', exifBottom:'МОСКВА · ВЕЧЕРНЯЯ СЪЁМКА', stats:[{val:'5+ лет',lbl:'в медиа и кино'},{val:'6.2K',lbl:'Open Gate · Fuji'},{val:'×141',lbl:'Саров → Москва'}], marquee:'ПОВСЕДНЕВНАЯ ПСИХОЛОГИЯ · КИНО ИЗ ОБЫЧНОЙ ЖИЗНИ · САРОВ → МОСКВА · FUJIFILM X-S20 · YOUTUBE ЭССЕ · TIKTOK & REELS' },
+        about: { quote:'Большой город не злой — ему просто всё равно. <span>Тёплый мир внутри</span> мы строим сами.', p1:'Мне 18, я выросла в закрытом Сарове, прошла киношколу и больше пяти лет занимаюсь медиа и журналистикой. Сейчас учусь в Москве и снимаю небольшие фильмы-размышления.', p2:'Здесь нет «успешного успеха» — только честные наблюдения, уютный свет и повседневная психология.', image:'', gear:[{name:'Fujifilm X-S20 Body Black',spec:'Основная камера · 6.2K Open Gate'},{name:'Tamron 17–70mm f/2.8',spec:'Универсальный зум'},{name:'Samsung Galaxy S25 Ultra',spec:'Бэкстейдж и Reels'},{name:'Режиссура и свет',spec:'Тёплый киношный цвет'}] },
+        episodes: [],
+        gallery: [],
+        shop: [],
+        contacts: { telegram:'', instagram:'', collabTitle:'Открыта к коллаборациям, съёмкам и брендам', collabDesc:'Нативные интеграции, творческие проекты, видеопродакшн или просто тёплое сообщение — напиши напрямую.' },
+        socials: [
+          { id:'youtube', name:'YouTube', kicker:'Главный формат · 5–10 мин', sub:'Атмосферные видео-эссе и документалки каждую неделю', url:'', enabled:true },
+          { id:'tiktok', name:'TikTok', kicker:'Динамика · 5 роликов/нед', sub:'Короткие мысли, хуки, закулисье и эстетика Москвы', url:'', enabled:true },
+          { id:'instagram', name:'Instagram*', kicker:'Визуальный дневник', sub:'Reels, эстетичные фото с Fuji и тёплые сторис', url:'', enabled:true },
+          { id:'telegram', name:'Telegram', kicker:'Близкий круг', sub:'Заметки между съёмками, музыка и черновики сценариев', url:'', enabled:true }
+        ]
+      };
+
+      let state = loadLocal(PANEL_KEY, DEFAULT_PANEL);
+      let siteData = loadLocal(SITE_KEY, DEFAULT_SITE);
+      let selectedPlaylist = PLAYLISTS[0].name;
+      let selectedFilter = state.filters[0];
+      let selectedTheatre = THEATRE_TEMPLATES[0].name;
+
+      function loadLocal(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? Object.assign(structuredClone(fallback), JSON.parse(raw)) : structuredClone(fallback);
+        } catch { return structuredClone(fallback); }
+      }
+      function savePanel() { localStorage.setItem(PANEL_KEY, JSON.stringify(state)); }
+      function saveSiteDraft() { localStorage.setItem(SITE_KEY, JSON.stringify(siteData)); updateSiteStats(); }
+
+      function resolvePreview(path) {
+        if (!path) return '';
+        if (pendingFiles[path]) return pendingFiles[path].previewUrl;
+        if (/^(data:|https?:\/\/)/i.test(path)) return path;
+        if (ghCfg.pubRepo) return `https://raw.githubusercontent.com/${ghCfg.pubRepo}/main/${path}`;
+        return './' + path;
+      }
+
+      // ============================================================
+      // MOBILE SIDEBAR & NAVIGATION
+      // ============================================================
+      function toggleSidebar(open) {
+        $('sidebar').classList.toggle('open', open);
+        $('sidebar-backdrop').classList.toggle('open', open);
+        $('close-sidebar-btn').style.display = open ? 'grid' : 'none';
+      }
+      $('burger-btn').addEventListener('click', () => toggleSidebar(true));
+      $('close-sidebar-btn').addEventListener('click', () => toggleSidebar(false));
+      $('sidebar-backdrop').addEventListener('click', () => toggleSidebar(false));
+
+      const VIEW_TITLES = {
+        dashboard: '01 // ПРОИЗВОДСТВЕННЫЙ СПРИНТ',
+        calendar: '02 // КАЛЕНДАРЬ НА 4 НЕДЕЛИ',
+        conveyor: '03 // КОНВЕЙЕР СМЫСЛОВ',
+        episodes: '04 // ПЛАН ВЫПУСКОВ',
+        agents: '05 // АГЕНТЫ GEMINI',
+        site: '06 // УПРАВЛЕНИЕ САЙТОМ',
+        contacts: '07 // СВЯЗЬ И СОЦСЕТИ'
+      };
+
+      function switchView(id) {
+        state.activeView = id;
+        savePanel();
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+        document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + id));
+        $('topbar-kicker').textContent = VIEW_TITLES[id] || '';
+        toggleSidebar(false);
+      }
+      $('nav-list').addEventListener('click', e => {
+        const b = e.target.closest('.nav-item');
+        if (b) switchView(b.dataset.view);
+      });
+
+      // Subtabs in Site CMS
+      $('site-subtabs').addEventListener('click', e => {
+        const b = e.target.closest('.subtab-btn');
+        if (!b) return;
+        $('site-subtabs').querySelectorAll('.subtab-btn').forEach(x => x.classList.toggle('active', x === b));
+        document.querySelectorAll('.subview').forEach(v => v.classList.toggle('active', v.id === 'sub-' + b.dataset.sub));
+      });
+
+      // Focus Mode
+      function applyFocus() {
+        document.body.classList.toggle('focus-mode', state.focusMode);
+        $('focus-toggle').textContent = state.focusMode ? '[ ФОКУС: ON ]' : '[ ФОКУС: OFF ]';
+      }
+      $('focus-toggle').addEventListener('click', () => { state.focusMode = !state.focusMode; savePanel(); applyFocus(); });
+
+      // ============================================================
+      // RENDER: SPRINT, CALENDAR, CONVEYOR, PLAN EPISODES, AGENTS
+      // ============================================================
+      function updateSiteStats() {
+        const eps = (siteData.episodes || []).length;
+        const gal = (siteData.gallery || []).length;
+        const sh = (siteData.shop || []).length;
+        $('stat-site-summary').textContent = `${eps} вып. / ${gal} фото`;
+        $('cnt-site-eps').textContent = eps;
+        $('cnt-gallery').textContent = gal;
+        $('cnt-shop').textContent = sh;
+      }
+
+      function renderSidebarAgents() {
+        $('sidebar-agents').innerHTML = state.agents.map(ag => {
+          const has = Boolean(ag.url && ag.url.trim());
+          return `
+            <button class="agent-mini-btn" data-open-agent="${ag.id}">
+              <span class="agent-mini-left"><span class="dot ${has ? '' : 'empty'}"></span><span class="agent-mini-title">${esc(ag.name)}</span></span>
+              <span class="agent-mini-arrow">${has ? '↗' : '+'}</span>
+            </button>
+          `;
+        }).join('');
+        $('badge-agents').textContent = state.agents.length;
+      }
+
+      function openOrEditAgent(id) {
+        const ag = state.agents.find(a => a.id === id);
+        if (!ag) return;
+        if (ag.url && ag.url.trim()) window.open(ag.url.trim(), '_blank', 'noopener,noreferrer');
+        else { openAgentModal(ag); showToast('Вставь ссылку на чат Gemini'); }
+      }
+      $('sidebar-agents').addEventListener('click', e => {
+        const b = e.target.closest('[data-open-agent]');
+        if (b) openOrEditAgent(b.dataset.openAgent);
+      });
+
+      function renderSprint() {
+        let total = 0, done = 0;
+        $('sprint-grid').innerHTML = state.sprint.map((col, ci) => {
+          const tasksHtml = col.tasks.map(t => {
+            total++; if (t.done) done++;
+            const ag = t.agentId ? state.agents.find(a => a.id === t.agentId) : null;
+            return `
+              <div class="task-check ${t.done ? 'done' : ''}" data-toggle-task="${t.id}">
+                <div class="task-box">${t.done ? '✓' : ''}</div>
+                <div style="flex:1; min-width:0;">
+                  <div class="task-step">${t.step}</div>
+                  <div class="task-title">${esc(t.title)}</div>
+                  <div class="task-note">${esc(t.note)}</div>
+                  ${ag ? `<button type="button" class="task-agent-link" data-launch-agent="${ag.id}">✦ ${esc(ag.name)} ↗</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+          return `
+            <div class="day-col">
+              <div class="day-col-head">
+                <div class="day-col-top"><span class="day-tag ${col.tagClass}">${col.tag}</span><span style="font-family:var(--font-mono); font-size:10px; color:var(--quiet);">0${ci+1}</span></div>
+                <div class="day-col-title">${col.day}</div>
+                <div class="day-col-sub">${col.sub}</div>
+              </div>
+              <div class="day-col-body">${tasksHtml}</div>
+            </div>
+          `;
+        }).join('');
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        $('stat-progress').textContent = `${pct}%`;
+        $('stat-progress-sub').textContent = `${done} из ${total} этапов`;
+        $('stat-progress-bar').style.width = `${pct}%`;
+        $('badge-sprint').textContent = `${done}/${total}`;
+        const activeEp = state.episodes.find(e => e.status !== 'done') || state.episodes[0];
+        if (activeEp) {
+          $('stat-active-ep').textContent = activeEp.title;
+          $('stat-active-ep-sub').textContent = `${activeEp.playlist} × ${activeEp.filter}`;
+        }
+      }
+
+      $('sprint-grid').addEventListener('click', e => {
+        const ag = e.target.closest('[data-launch-agent]');
+        if (ag) { e.stopPropagation(); openOrEditAgent(ag.dataset.launchAgent); return; }
+        const card = e.target.closest('[data-toggle-task]');
+        if (!card) return;
+        for (const col of state.sprint) {
+          const t = col.tasks.find(x => x.id === card.dataset.toggleTask);
+          if (t) { t.done = !t.done; break; }
+        }
+        savePanel(); renderSprint();
+      });
+      $('reset-sprint-btn').addEventListener('click', () => {
+        state.sprint.forEach(c => c.tasks.forEach(t => t.done = false));
+        savePanel(); renderSprint(); showToast('Галочки сброшены');
+      });
+
+      // Calendar
+      const TYPE_BADGES = { yt:'YOUTUBE', tt:'TIKTOK + REELS', ig:'IG ФОТО', prod:'ПРОДАКШН', wave2:'ВОЛНА 2' };
+      function renderCalendar() {
+        $('week-switcher').innerHTML = [1,2,3,4].map(w => `<button class="week-pill ${state.activeWeek===w?'active':''}" data-week="${w}">Неделя ${w}</button>`).join('');
+        const days = state.weeks[state.activeWeek] || [];
+        $('calendar-grid').innerHTML = days.map((d, di) => `
+          <div class="cal-day ${d.free?'free-day':''} ${d.premiere?'premiere-day':''}">
+            <div class="cal-day-head">
+              <div class="cal-day-row"><span class="cal-dow">${d.dow}</span><span class="cal-date">${d.date}</span></div>
+              <div class="cal-role">${d.role}</div>
+            </div>
+            <div class="cal-events">
+              ${d.events.map(ev => `
+                <div class="cal-card type-${ev.type} ${ev.done?'done':''}" data-edit-event="${di}:${ev.id}">
+                  <div class="cal-card-top"><span>${TYPE_BADGES[ev.type]||ev.type}</span><span>${esc(ev.time)}</span></div>
+                  <div class="cal-card-title">${esc(ev.title)}</div>
+                  ${ev.sub ? `<div class="cal-card-sub">${esc(ev.sub)}</div>` : ''}
+                </div>
+              `).join('')}
+              <button class="cal-add-btn" data-add-event="${di}">+ слот</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      $('week-switcher').addEventListener('click', e => {
+        const b = e.target.closest('[data-week]');
+        if (b) { state.activeWeek = Number(b.dataset.week); savePanel(); renderCalendar(); }
+      });
+
+      let editingDayIdx = 0;
+      $('calendar-grid').addEventListener('click', e => {
+        const add = e.target.closest('[data-add-event]');
+        if (add) {
+          editingDayIdx = Number(add.dataset.addEvent);
+          $('ev-id').value = ''; $('ev-title').value = ''; $('ev-type').value = 'tt';
+          $('ev-time').value = '18:00'; $('ev-sub').value = ''; $('ev-done').checked = false;
+          $('ev-delete-btn').hidden = true; $('event-modal').showModal(); return;
+        }
+        const card = e.target.closest('[data-edit-event]');
+        if (card) {
+          const [di, id] = card.dataset.editEvent.split(':');
+          editingDayIdx = Number(di);
+          const ev = state.weeks[state.activeWeek][editingDayIdx].events.find(x => x.id === id);
+          if (!ev) return;
+          $('ev-id').value = ev.id; $('ev-title').value = ev.title; $('ev-type').value = ev.type;
+          $('ev-time').value = ev.time || ''; $('ev-sub').value = ev.sub || ''; $('ev-done').checked = Boolean(ev.done);
+          $('ev-delete-btn').hidden = false; $('event-modal').showModal();
+        }
+      });
+      $('event-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = $('ev-id').value;
+        const payload = { id: id || ('ev-'+Date.now()), title: $('ev-title').value.trim(), type: $('ev-type').value, time: $('ev-time').value.trim(), sub: $('ev-sub').value.trim(), done: $('ev-done').checked };
+        const arr = state.weeks[state.activeWeek][editingDayIdx].events;
+        if (id) { const idx = arr.findIndex(x => x.id === id); if (idx !== -1) arr[idx] = payload; } else arr.push(payload);
+        savePanel(); renderCalendar(); $('event-modal').close(); showToast('Календарь обновлён');
+      });
+      $('ev-delete-btn').addEventListener('click', () => {
+        const id = $('ev-id').value;
+        state.weeks[state.activeWeek][editingDayIdx].events = state.weeks[state.activeWeek][editingDayIdx].events.filter(x => x.id !== id);
+        savePanel(); renderCalendar(); $('event-modal').close(); showToast('Слот удалён');
+      });
+
+      // Conveyor
+      function renderConveyor() {
+        $('conveyor-playlists').innerHTML = PLAYLISTS.map(p => `<button type="button" class="choice-card ${selectedPlaylist===p.name?'selected':''}" data-pick-pl="${esc(p.name)}"><div class="choice-num">ПЛЕЙЛИСТ ${p.num}</div><div class="choice-name">${p.name}</div><div class="choice-sub">${p.sub}</div></button>`).join('');
+        $('conveyor-filters').innerHTML = state.filters.map(f => `<button type="button" class="filter-chip ${selectedFilter===f?'selected':''}" data-pick-fl="${esc(f)}">${esc(f)}</button>`).join('');
+        $('conveyor-theatre').innerHTML = THEATRE_TEMPLATES.map(t => `<button type="button" class="choice-card ${selectedTheatre===t.name?'selected':''}" data-pick-th="${esc(t.name)}"><div class="choice-num">${t.num}</div><div class="choice-name">${t.name}</div><div class="choice-sub">${t.sub}</div></button>`).join('');
+        $('conveyor-formula').innerHTML = `<strong>ВХОД:</strong> ${esc(selectedPlaylist)}<br><strong>× ФИЛЬТР:</strong> ${esc(selectedFilter)}<br><strong>× ТЕАТР:</strong> ${esc(selectedTheatre)}`;
+      }
+      $('view-conveyor').addEventListener('click', e => {
+        const pl = e.target.closest('[data-pick-pl]'); if (pl) { selectedPlaylist = pl.dataset.pickPl; renderConveyor(); return; }
+        const fl = e.target.closest('[data-pick-fl]'); if (fl) { selectedFilter = fl.dataset.pickFl; renderConveyor(); return; }
+        const th = e.target.closest('[data-pick-th]'); if (th) { selectedTheatre = th.dataset.pickTh; renderConveyor(); return; }
+      });
+      $('add-filter-btn').addEventListener('click', () => {
+        const val = $('custom-filter-input').value.trim(); if (!val) return;
+        state.filters.push(val); selectedFilter = val; $('custom-filter-input').value = '';
+        savePanel(); renderConveyor(); showToast('Фильтр добавлен');
+      });
+      $('save-conveyor-ep').addEventListener('click', () => {
+        const title = $('conv-title').value.trim(); if (!title) { showToast('Введи название'); return; }
+        state.episodes.unshift({ id:'ep-'+Date.now(), week:Number($('conv-week').value), title, playlist:selectedPlaylist, filter:selectedFilter, theatre:selectedTheatre, status:'idea', wave2:'+30д', notes:$('conv-notes').value.trim() });
+        $('conv-title').value = ''; $('conv-notes').value = '';
+        savePanel(); renderEpisodes(); renderSprint(); switchView('episodes'); showToast('Добавлено в план');
+      });
+
+      // Plan Episodes + Send to Site
+      const ST_LBL = { idea:['Идея','st-idea'], script:['Сценарий','st-script'], shoot:['Съёмка','st-shoot'], edit:['Монтаж','st-edit'], done:['Вышло','st-done'] };
+      function renderEpisodes() {
+        const list = state.epFilter === 'all' ? state.episodes : state.episodes.filter(e => e.playlist === state.epFilter);
+        $('badge-episodes').textContent = state.episodes.length;
+        $('episodes-tbody').innerHTML = list.length ? list.map(ep => {
+          const [lbl, cls] = ST_LBL[ep.status] || ['Идея','st-idea'];
+          return `
+            <tr>
+              <td style="font-family:var(--font-mono); color:var(--sand);">НЕД. 0${ep.week}</td>
+              <td><div style="font-weight:600;">${esc(ep.title)}</div>${ep.notes?`<div style="font-size:11px; color:var(--muted);">${esc(ep.notes)}</div>`:''}</td>
+              <td><div>${esc(ep.playlist)}</div><div style="font-size:11px; color:var(--sand);">${esc(ep.filter)}</div></td>
+              <td><span class="status-tag ${cls}">${lbl}</span></td>
+              <td style="font-family:var(--font-mono); font-size:11px; color:var(--sage);">${esc(ep.wave2||'—')}</td>
+              <td style="text-align:right; white-space:nowrap;">
+                <button class="btn btn-sm btn-sage" data-send-to-site="${ep.id}" title="Создать карточку на сайте">→ На сайт</button>
+                <button class="btn btn-sm btn-mono" data-edit-ep="${ep.id}">Править</button>
+              </td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:28px;">Пока нет выпусков</td></tr>`;
+      }
+      $('ep-filter-bar').addEventListener('click', e => {
+        const b = e.target.closest('[data-pl]'); if (!b) return;
+        state.epFilter = b.dataset.pl;
+        $('ep-filter-bar').querySelectorAll('.pill-btn').forEach(x => x.classList.toggle('active', x === b));
+        renderEpisodes();
+      });
+
+      function openEpisodeModal(ep) {
+        $('ep-id').value = ep ? ep.id : ''; $('ep-title').value = ep ? ep.title : '';
+        $('ep-playlist').value = ep ? ep.playlist : PLAYLISTS[0].name; $('ep-week').value = ep ? ep.week : 1;
+        $('ep-filter').value = ep ? ep.filter : state.filters[0]; $('ep-theatre').value = ep ? ep.theatre : THEATRE_TEMPLATES[0].name;
+        $('ep-status').value = ep ? ep.status : 'idea'; $('ep-wave2').value = ep ? ep.wave2 : '+30д';
+        $('ep-notes').value = ep ? ep.notes : ''; $('ep-delete-btn').hidden = !ep;
+        $('episode-modal').showModal();
+      }
+      $('add-ep-btn-2').addEventListener('click', () => openEpisodeModal(null));
+      $('episodes-tbody').addEventListener('click', e => {
+        const send = e.target.closest('[data-send-to-site]');
+        if (send) {
+          const ep = state.episodes.find(x => x.id === send.dataset.sendToSite);
+          if (ep) {
+            switchView('site');
+            $('site-subtabs').querySelector('[data-sub="site-eps"]').click();
+            openSiteEpModal({
+              id: '', num: `EP // 0${(siteData.episodes||[]).length + 1}`,
+              cat: ep.playlist, title: ep.title, desc: ep.notes || '',
+              duration: '06:00', url: '', preset: 'warm-film', accent: '#dcc3a1',
+              chips: [ep.theatre], points: [], isPremiere: true, image: ''
+            }, true);
+          }
+          return;
+        }
+        const ed = e.target.closest('[data-edit-ep]');
+        if (ed) openEpisodeModal(state.episodes.find(x => x.id === ed.dataset.editEp));
+      });
+      $('episode-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = $('ep-id').value;
+        const p = { id: id||('ep-'+Date.now()), title:$('ep-title').value.trim(), playlist:$('ep-playlist').value, week:Number($('ep-week').value), filter:$('ep-filter').value.trim(), theatre:$('ep-theatre').value, status:$('ep-status').value, wave2:$('ep-wave2').value.trim(), notes:$('ep-notes').value.trim() };
+        if (id) { const idx = state.episodes.findIndex(x => x.id === id); if (idx !== -1) state.episodes[idx] = p; } else state.episodes.unshift(p);
+        savePanel(); renderEpisodes(); renderSprint(); $('episode-modal').close(); showToast('Сохранено');
+      });
+      $('ep-delete-btn').addEventListener('click', () => {
+        state.episodes = state.episodes.filter(x => x.id !== $('ep-id').value);
+        savePanel(); renderEpisodes(); renderSprint(); $('episode-modal').close(); showToast('Удалено');
+      });
+
+      // Agents Hub
+      function renderAgentsHub() {
+        $('agents-grid').innerHTML = state.agents.map((ag, idx) => {
+          const has = Boolean(ag.url && ag.url.trim());
+          return `
+            <article class="agent-card">
+              <div class="agent-card-head">
+                <div><div class="agent-code">${esc(ag.code || 'AGENT // 0'+(idx+1))}</div><h3 class="agent-title">${esc(ag.name)}</h3></div>
+                <span class="status-tag ${has?'st-done':'st-idea'}">${has?'Подключён':'Нет ссылки'}</span>
+              </div>
+              <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--sand);">${esc(ag.role)}</div>
+              <p class="agent-desc">${esc(ag.desc)}</p>
+              <div class="agent-url-preview">${has ? esc(ag.url) : 'Вставь ссылку на чат Gemini'}</div>
+              <div style="display:flex; gap:8px; margin-top:auto;">
+                <button class="btn btn-primary" data-hub-open="${ag.id}" style="flex:1;">${has?'Открыть ↗':'Вставить ссылку'}</button>
+                <button class="btn btn-mono" data-hub-edit="${ag.id}">Править</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+      function openAgentModal(ag) {
+        $('ag-id').value = ag?ag.id:''; $('ag-name').value = ag?ag.name:'';
+        $('ag-role').value = ag?ag.role:''; $('ag-url').value = ag?ag.url:'';
+        $('ag-desc').value = ag?ag.desc:''; $('ag-delete-btn').hidden = !ag;
+        $('agent-modal').showModal();
+      }
+      $('add-agent-btn').addEventListener('click', () => openAgentModal(null));
+      $('agents-grid').addEventListener('click', e => {
+        const o = e.target.closest('[data-hub-open]'); if (o) { openOrEditAgent(o.dataset.hubOpen); return; }
+        const ed = e.target.closest('[data-hub-edit]'); if (ed) openAgentModal(state.agents.find(x => x.id === ed.dataset.hubEdit));
+      });
+      $('agent-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = $('ag-id').value;
+        const p = { id: id||('ag-'+Date.now()), code: id?(state.agents.find(x=>x.id===id)?.code||'AGENT'):('AGENT // 0'+(state.agents.length+1)), name:$('ag-name').value.trim(), role:$('ag-role').value.trim(), url:$('ag-url').value.trim(), desc:$('ag-desc').value.trim() };
+        if (id) { const idx = state.agents.findIndex(x=>x.id===id); if (idx!==-1) state.agents[idx] = p; } else state.agents.push(p);
+        savePanel(); renderAgentsHub(); renderSidebarAgents(); renderSprint(); $('agent-modal').close(); showToast('Агент сохранён');
+      });
+      $('ag-delete-btn').addEventListener('click', () => {
+        state.agents = state.agents.filter(x => x.id !== $('ag-id').value);
+        savePanel(); renderAgentsHub(); renderSidebarAgents(); renderSprint(); $('agent-modal').close();
+      });
+
+      async function copyGeminiPrompt() {
+        try { await navigator.clipboard.writeText(GEMINI_SITE_PROMPT); showToast('Промпт агента сайта скопирован!'); }
+        catch { showToast('Не удалось скопировать'); }
+      }
+      $('copy-gemini-prompt-btn').addEventListener('click', copyGeminiPrompt);
+      $('copy-prompt-in-modal').addEventListener('click', copyGeminiPrompt);
+
+      // ============================================================
+      // VIEW 06 & 07: SITE CMS + CONTACTS & SOCIALS
+      // ============================================================
+      function renderSiteCMS() {
+        const h = siteData.hero || {};
+        $('s-hero-city').value = h.city || '';
+        $('s-hero-t1').value = h.titleTop || '';
+        $('s-hero-t2').value = h.titleAccent || '';
+        $('s-hero-lead').value = h.lead || '';
+        $('s-hero-exif1').value = h.exifTop || '';
+        $('s-hero-exif2').value = h.exifBottom || '';
+        if (h.image) { $('prev-hero-img').src = resolvePreview(h.image); $('prev-hero-img').hidden = false; }
+        else $('prev-hero-img').hidden = true;
+
+        const a = siteData.about || {};
+        $('s-about-quote').value = a.quote || '';
+        $('s-about-p1').value = a.p1 || '';
+        $('s-about-p2').value = a.p2 || '';
+        if (a.image) { $('prev-about-img').src = resolvePreview(a.image); $('prev-about-img').hidden = false; }
+        else $('prev-about-img').hidden = true;
+
+        // Site Episodes
+        const eps = siteData.episodes || [];
+        $('site-eps-list').innerHTML = eps.length ? eps.map(ep => `
+          <div class="cms-card">
+            ${ep.image ? `<img class="cms-card-img" src="${esc(resolvePreview(ep.image))}" alt="">` : ''}
+            <div class="cms-card-body">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-family:var(--font-mono); font-size:10px; color:var(--sand);">${esc(ep.num)} · ${esc(ep.preset||'warm-film')}</span>
+                ${ep.isPremiere ? `<span class="status-tag st-shoot">ПРЕМЬЕРА</span>` : ''}
+              </div>
+              <div style="font-family:var(--font-display); font-size:20px; text-transform:uppercase;">${esc(ep.title)}</div>
+              <div style="font-size:12px; color:var(--muted);">${esc(ep.desc)}</div>
+              <div style="display:flex; gap:8px; margin-top:auto; padding-top:8px;">
+                <button class="btn btn-sm btn-mono" data-edit-sep="${esc(ep.id)}" style="flex:1;">Редактировать</button>
+              </div>
+            </div>
+          </div>
+        `).join('') : `<div style="color:var(--muted); font-size:13px; padding:24px; border:1px dashed var(--line); border-radius:4px; grid-column:1/-1; text-align:center;">На сайте пока нет выпусков — добавь первый вручную или через «✨ Вставить ответ из Gemini».</div>`;
+
+        // Gallery
+        const gal = siteData.gallery || [];
+        $('site-gallery-list').innerHTML = gal.map((g, idx) => `
+          <div class="gal-cms-item">
+            <img src="${esc(resolvePreview(g.image))}" alt="">
+            <div class="gal-cms-ctrl">
+              <input type="text" value="${esc(g.caption || '')}" placeholder="Подпись..." data-gal-cap="${idx}" style="padding:6px 8px; border:1px solid var(--line); border-radius:3px; background:rgba(0,0,0,0.4); font-size:11.5px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label class="toggle-label" style="font-size:10px;"><input type="checkbox" ${g.wide?'checked':''} data-gal-wide="${idx}"><span>Широкий</span></label>
+                <button class="btn btn-sm btn-danger" data-gal-del="${idx}" style="height:26px; padding:0 8px;">×</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        // Shop
+        const shop = siteData.shop || [];
+        $('site-shop-list').innerHTML = shop.length ? shop.map(p => `
+          <div class="cms-card">
+            ${p.image ? `<img class="cms-card-img" src="${esc(resolvePreview(p.image))}" alt="">` : ''}
+            <div class="cms-card-body">
+              <div style="display:flex; justify-content:space-between;">
+                <span style="font-family:var(--font-mono); font-size:10px; color:var(--sand);">${esc(p.badge||'DROP')}</span>
+                <strong style="font-family:var(--font-mono); font-size:13px;">${Number(p.price||0).toLocaleString('ru-RU')} ₽</strong>
+              </div>
+              <div style="font-family:var(--font-display); font-size:20px; text-transform:uppercase;">${esc(p.title)}</div>
+              <div style="font-size:12px; color:var(--muted);">${esc(p.desc)}</div>
+              <button class="btn btn-sm btn-mono" data-edit-shop="${esc(p.id)}" style="margin-top:auto;">Править</button>
+            </div>
+          </div>
+        `).join('') : `<div style="color:var(--muted); font-size:13px; padding:24px; border:1px dashed var(--line); border-radius:4px; grid-column:1/-1; text-align:center;">Лавка пуста (на сайте она сейчас скрыта).</div>`;
+
+        // Contacts & Socials (Tab 07)
+        const c = siteData.contacts || {};
+        $('cnt-tg').value = c.telegram || '';
+        $('cnt-ig').value = c.instagram || '';
+        $('cnt-ctitle').value = c.collabTitle || '';
+        $('cnt-cdesc').value = c.collabDesc || '';
+
+        const socials = siteData.socials || [];
+        $('socials-editor-grid').innerHTML = socials.map((s, idx) => `
+          <div class="social-row-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-family:var(--font-display); font-size:22px; text-transform:uppercase;">${esc(s.name)}</strong>
+              <label class="toggle-label"><input type="checkbox" ${s.enabled!==false?'checked':''} data-soc-en="${idx}"><span>Показывать</span></label>
+            </div>
+            <div class="field" style="margin:0;"><label>Юзернейм или ссылка</label><input type="text" value="${esc(s.url||'')}" placeholder="@username или https://..." data-soc-url="${idx}"></div>
+            <div class="field" style="margin:0;"><label>Подпись</label><input type="text" value="${esc(s.sub||'')}" data-soc-sub="${idx}"></div>
+          </div>
+        `).join('');
+
+        updateSiteStats();
+        updatePendingUI();
+      }
+
+      // Live bindings for Hero / About / Contacts / Socials
+      ['s-hero-city','s-hero-t1','s-hero-t2','s-hero-lead','s-hero-exif1','s-hero-exif2'].forEach(id => {
+        $(id).addEventListener('input', () => {
+          siteData.hero.city = $('s-hero-city').value;
+          siteData.hero.titleTop = $('s-hero-t1').value;
+          siteData.hero.titleAccent = $('s-hero-t2').value;
+          siteData.hero.lead = $('s-hero-lead').value;
+          siteData.hero.exifTop = $('s-hero-exif1').value;
+          siteData.hero.exifBottom = $('s-hero-exif2').value;
+          saveSiteDraft();
+        });
+      });
+      ['s-about-quote','s-about-p1','s-about-p2'].forEach(id => {
+        $(id).addEventListener('input', () => {
+          siteData.about.quote = $('s-about-quote').value;
+          siteData.about.p1 = $('s-about-p1').value;
+          siteData.about.p2 = $('s-about-p2').value;
+          saveSiteDraft();
+        });
+      });
+      ['cnt-tg','cnt-ig','cnt-ctitle','cnt-cdesc'].forEach(id => {
+        $(id).addEventListener('input', () => {
+          siteData.contacts.telegram = $('cnt-tg').value.trim();
+          siteData.contacts.instagram = $('cnt-ig').value.trim();
+          siteData.contacts.collabTitle = $('cnt-ctitle').value;
+          siteData.contacts.collabDesc = $('cnt-cdesc').value;
+          saveSiteDraft();
+        });
+      });
+      $('socials-editor-grid').addEventListener('input', e => {
+        const u = e.target.closest('[data-soc-url]');
+        if (u) { siteData.socials[Number(u.dataset.socUrl)].url = u.value.trim(); saveSiteDraft(); return; }
+        const s = e.target.closest('[data-soc-sub]');
+        if (s) { siteData.socials[Number(s.dataset.socSub)].sub = s.value; saveSiteDraft(); return; }
+      });
+      $('socials-editor-grid').addEventListener('change', e => {
+        const en = e.target.closest('[data-soc-en]');
+        if (en) { siteData.socials[Number(en.dataset.socEn)].enabled = en.checked; saveSiteDraft(); }
+      });
+
+      // Hero & About Image Uploads
+      $('file-hero-img').addEventListener('change', async e => {
+        const f = e.target.files[0]; if (!f) return;
+        showToast('Сжимаю главное фото в WebP...');
+        const res = await compressImage(f, 'hero');
+        pendingFiles[res.path] = { base64: res.base64, previewUrl: res.previewUrl };
+        siteData.hero.image = res.path;
+        $('info-hero-img').textContent = `${res.origMB} МБ → ${res.newKB} КБ WebP`;
+        $('info-hero-img').hidden = false;
+        saveSiteDraft(); renderSiteCMS(); showToast('Главное фото готово к публикации');
+      });
+      $('clear-hero-img').addEventListener('click', () => { siteData.hero.image = ''; $('info-hero-img').hidden = true; saveSiteDraft(); renderSiteCMS(); });
+
+      $('file-about-img').addEventListener('change', async e => {
+        const f = e.target.files[0]; if (!f) return;
+        showToast('Сжимаю портрет в WebP...');
+        const res = await compressImage(f, 'hero');
+        pendingFiles[res.path] = { base64: res.base64, previewUrl: res.previewUrl };
+        siteData.about.image = res.path;
+        $('info-about-img').textContent = `${res.origMB} МБ → ${res.newKB} КБ WebP`;
+        $('info-about-img').hidden = false;
+        saveSiteDraft(); renderSiteCMS(); showToast('Портрет готов к публикации');
+      });
+      $('clear-about-img').addEventListener('click', () => { siteData.about.image = ''; $('info-about-img').hidden = true; saveSiteDraft(); renderSiteCMS(); });
+
+      // Bulk Gallery Upload
+      $('file-gallery-bulk').addEventListener('change', async e => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        showToast(`Сжимаю ${files.length} фото в WebP...`);
+        for (const f of files) {
+          const res = await compressImage(f, 'gallery');
+          pendingFiles[res.path] = { base64: res.base64, previewUrl: res.previewUrl };
+          siteData.gallery.unshift({ image: res.path, caption: '', wide: false });
+        }
+        e.target.value = '';
+        saveSiteDraft(); renderSiteCMS();
+        showToast(`Добавлено ${files.length} фото! Нажми «Опубликовать на сайт»`);
+      });
+      $('site-gallery-list').addEventListener('input', e => {
+        const inp = e.target.closest('[data-gal-cap]');
+        if (inp) { siteData.gallery[Number(inp.dataset.galCap)].caption = inp.value; saveSiteDraft(); }
+      });
+      $('site-gallery-list').addEventListener('change', e => {
+        const w = e.target.closest('[data-gal-wide]');
+        if (w) { siteData.gallery[Number(w.dataset.galWide)].wide = w.checked; saveSiteDraft(); }
+      });
+      $('site-gallery-list').addEventListener('click', e => {
+        const del = e.target.closest('[data-gal-del]');
+        if (del) { siteData.gallery.splice(Number(del.dataset.galDel), 1); saveSiteDraft(); renderSiteCMS(); }
+      });
+
+      // Site Episode Modal
+      let tempSepImage = '';
+      function openSiteEpModal(ep, isNew = false) {
+        $('sep-modal-title').textContent = (ep && !isNew) ? 'Редактировать выпуск' : 'Новый выпуск на сайте';
+        $('sep-id').value = (ep && !isNew) ? ep.id : '';
+        $('sep-num').value = ep?.num || `EP // 0${(siteData.episodes||[]).length + 1}`;
+        $('sep-cat').value = ep?.cat || 'Город и учёба';
+        $('sep-title').value = ep?.title || '';
+        $('sep-dur').value = ep?.duration || '06:00';
+        $('sep-url').value = ep?.url || '';
+        $('sep-preset').value = ep?.preset || 'warm-film';
+        $('sep-accent').value = ep?.accent || '#dcc3a1';
+        $('sep-desc').value = ep?.desc || '';
+        $('sep-chips').value = Array.isArray(ep?.chips) ? ep.chips.join(', ') : '';
+        $('sep-points').value = Array.isArray(ep?.points) ? ep.points.join('\n') : '';
+        $('sep-premiere').checked = Boolean(ep?.isPremiere);
+        tempSepImage = ep?.image || '';
+        if (tempSepImage) { $('prev-sep-img').src = resolvePreview(tempSepImage); $('prev-sep-img').hidden = false; }
+        else $('prev-sep-img').hidden = true;
+        $('info-sep-img').hidden = true;
+        $('sep-delete-btn').hidden = !ep || isNew;
+        $('site-ep-modal').showModal();
+      }
+      $('add-site-ep-btn').addEventListener('click', () => openSiteEpModal(null, true));
+      $('site-eps-list').addEventListener('click', e => {
+        const b = e.target.closest('[data-edit-sep]');
+        if (b) openSiteEpModal((siteData.episodes||[]).find(x => String(x.id) === String(b.dataset.editSep)), false);
+      });
+      $('file-sep-img').addEventListener('change', async e => {
+        const f = e.target.files[0]; if (!f) return;
+        const res = await compressImage(f, 'hero');
+        pendingFiles[res.path] = { base64: res.base64, previewUrl: res.previewUrl };
+        tempSepImage = res.path;
+        $('prev-sep-img').src = res.previewUrl; $('prev-sep-img').hidden = false;
+        $('info-sep-img').textContent = `${res.origMB} МБ → ${res.newKB} КБ WebP`; $('info-sep-img').hidden = false;
+        updatePendingUI();
+      });
+      $('site-ep-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = $('sep-id').value || ('sep-' + Date.now());
+        const isPrem = $('sep-premiere').checked;
+        if (isPrem) (siteData.episodes||[]).forEach(x => x.isPremiere = false);
+        const obj = {
+          id, num: $('sep-num').value.trim(), cat: $('sep-cat').value.trim(),
+          title: $('sep-title').value.trim(), duration: $('sep-dur').value.trim(),
+          url: $('sep-url').value.trim(), preset: $('sep-preset').value, accent: $('sep-accent').value,
+          desc: $('sep-desc').value.trim(),
+          chips: $('sep-chips').value.split(',').map(x => x.trim()).filter(Boolean),
+          points: $('sep-points').value.split('\n').map(x => x.trim()).filter(Boolean),
+          isPremiere: isPrem, image: tempSepImage
+        };
+        const idx = (siteData.episodes||[]).findIndex(x => String(x.id) === String(id));
+        if (idx !== -1) siteData.episodes[idx] = obj;
+        else siteData.episodes.unshift(obj);
+        saveSiteDraft(); renderSiteCMS(); $('site-ep-modal').close(); showToast('Выпуск сохранён в черновик сайта');
+      });
+      $('sep-delete-btn').addEventListener('click', () => {
+        siteData.episodes = siteData.episodes.filter(x => String(x.id) !== String($('sep-id').value));
+        saveSiteDraft(); renderSiteCMS(); $('site-ep-modal').close();
+      });
+
+      // Shop Modal
+      let tempShImage = '';
+      function openShopModal(p) {
+        $('sh-id').value = p ? p.id : ''; $('sh-title').value = p?.title || '';
+        $('sh-badge').value = p?.badge || 'ПРЕДЗАКАЗ'; $('sh-price').value = p?.price ?? 490;
+        $('sh-desc').value = p?.desc || ''; tempShImage = p?.image || '';
+        if (tempShImage) { $('prev-sh-img').src = resolvePreview(tempShImage); $('prev-sh-img').hidden = false; }
+        else $('prev-sh-img').hidden = true;
+        $('info-sh-img').hidden = true; $('sh-delete-btn').hidden = !p;
+        $('shop-modal').showModal();
+      }
+      $('add-shop-btn').addEventListener('click', () => openShopModal(null));
+      $('site-shop-list').addEventListener('click', e => {
+        const b = e.target.closest('[data-edit-shop]');
+        if (b) openShopModal((siteData.shop||[]).find(x => String(x.id) === String(b.dataset.editShop)));
+      });
+      $('file-sh-img').addEventListener('change', async e => {
+        const f = e.target.files[0]; if (!f) return;
+        const res = await compressImage(f, 'gallery');
+        pendingFiles[res.path] = { base64: res.base64, previewUrl: res.previewUrl };
+        tempShImage = res.path;
+        $('prev-sh-img').src = res.previewUrl; $('prev-sh-img').hidden = false;
+        $('info-sh-img').textContent = `${res.origMB} МБ → ${res.newKB} КБ WebP`; $('info-sh-img').hidden = false;
+        updatePendingUI();
+      });
+      $('shop-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = $('sh-id').value || ('sh-' + Date.now());
+        const obj = { id, title: $('sh-title').value.trim(), badge: $('sh-badge').value.trim(), price: Number($('sh-price').value)||0, desc: $('sh-desc').value.trim(), image: tempShImage };
+        const idx = (siteData.shop||[]).findIndex(x => String(x.id) === String(id));
+        if (idx !== -1) siteData.shop[idx] = obj; else siteData.shop.unshift(obj);
+        saveSiteDraft(); renderSiteCMS(); $('shop-modal').close(); showToast('Товар сохранён');
+      });
+      $('sh-delete-btn').addEventListener('click', () => {
+        siteData.shop = siteData.shop.filter(x => String(x.id) !== String($('sh-id').value));
+        saveSiteDraft(); renderSiteCMS(); $('shop-modal').close();
+      });
+
+      // ============================================================
+      // SMART GEMINI PASTE
+      // ============================================================
+      $('open-gemini-paste-btn').addEventListener('click', () => {
+        $('gemini-json-input').value = '';
+        $('gemini-paste-modal').showModal();
+      });
+      $('apply-gemini-json-btn').addEventListener('click', () => {
+        const raw = $('gemini-json-input').value.trim();
+        const match = raw.match(/\{[\s\S]*\}/);
+        if (!match) { showToast('Не нашла JSON-блок в тексте'); return; }
+        try {
+          const parsed = JSON.parse(match[0]);
+          $('gemini-paste-modal').close();
+          if (parsed.type === 'shop') {
+            $('site-subtabs').querySelector('[data-sub="shop"]').click();
+            openShopModal({ id: '', title: parsed.title, badge: parsed.badge || 'ПРЕДЗАКАЗ', price: parsed.price || 490, desc: parsed.desc || '', image: '' });
+            showToast('Товар подставлен из Gemini — добавь фото и сохрани');
+          } else {
+            $('site-subtabs').querySelector('[data-sub="site-eps"]').click();
+            openSiteEpModal({
+              id: '', num: parsed.num || `EP // 0${(siteData.episodes||[]).length + 1}`,
+              cat: parsed.cat || 'Город и учёба', title: parsed.title || '',
+              duration: parsed.duration || '06:00', url: parsed.url || '',
+              preset: parsed.preset || 'warm-film', accent: parsed.accent || '#dcc3a1',
+              desc: parsed.desc || '', chips: parsed.chips || [], points: parsed.points || [],
+              isPremiere: parsed.isPremiere !== false, image: ''
+            }, true);
+            showToast('Выпуск заполнен из Gemini — прикрепи обложку и сохрани!');
+          }
+        } catch (err) {
+          showToast('Ошибка в формате JSON: ' + err.message);
+        }
+      });
+
+      // ============================================================
+      // GITHUB PUBLISH & PRIVATE CLOUD SYNC
+      // ============================================================
+      async function publishToSite() {
+        if (!ghCfg.token || !ghCfg.pubRepo) {
+          $('lock-screen').hidden = false;
+          showToast('Сначала укажи GitHub-токен и репозиторий сайта');
+          return;
+        }
+        const btns = [$('publish-site-btn'), $('top-publish-btn'), $('publish-contacts-btn')];
+        btns.forEach(b => b.disabled = true);
+        try {
+          const paths = Object.keys(pendingFiles);
+          for (let i = 0; i < paths.length; i++) {
+            const p = paths[i];
+            showToast(`Загружаю фото ${i+1}/${paths.length}...`);
+            await ghPutFile(ghCfg.pubRepo, p, pendingFiles[p].base64, `Upload ${p}`);
+          }
+          showToast('Обновляю content.json на сайте...');
+          const jsonStr = JSON.stringify(siteData, null, 2);
+          await ghPutFile(ghCfg.pubRepo, 'content.json', utf8ToBase64(jsonStr), 'Update content.json via Masha Studio');
+          pendingFiles = {};
+          updatePendingUI();
+          showToast('✅ Опубликовано! Сайт обновится через ~1 минуту');
+        } catch (err) {
+          showToast('Ошибка публикации: ' + err.message);
+        } finally {
+          btns.forEach(b => b.disabled = false);
+        }
+      }
+
+      async function loadSiteFromGitHub(silent = false) {
+        if (!ghCfg.token || !ghCfg.pubRepo) return;
+        try {
+          const f = await ghGetFile(ghCfg.pubRepo, 'content.json');
+          if (f && f.content) {
+            siteData = Object.assign(structuredClone(DEFAULT_SITE), JSON.parse(base64ToUtf8(f.content)));
+            saveSiteDraft();
+            renderSiteCMS();
+            if (!silent) showToast('Загружена актуальная версия с сайта');
+          }
+        } catch (err) {
+          if (!silent) showToast('Не удалось загрузить content.json: ' + err.message);
+        }
+      }
+
+      async function syncPanelCloud(direction = 'push') {
+        if (!ghCfg.token || !ghCfg.privRepo) {
+          if (direction === 'push') showToast('Приватный репозиторий не указан — данные сохранены локально');
+          return;
+        }
+        try {
+          if (direction === 'pull') {
+            const f = await ghGetFile(ghCfg.privRepo, 'panel_data.json');
+            if (f && f.content) {
+              state = Object.assign(structuredClone(DEFAULT_PANEL), JSON.parse(base64ToUtf8(f.content)));
+              savePanel();
+              renderAll();
+            }
+          } else {
+            showToast('Синхронизирую пульт с облаком...');
+            await ghPutFile(ghCfg.privRepo, 'panel_data.json', utf8ToBase64(JSON.stringify(state, null, 2)), 'Sync panel data');
+            showToast('☁ Пульт синхронизирован на все устройства');
+          }
+        } catch (err) {
+          showToast('Ошибка облака: ' + err.message);
+        }
+      }
+
+      $('publish-site-btn').addEventListener('click', publishToSite);
+      $('top-publish-btn').addEventListener('click', publishToSite);
+      $('publish-contacts-btn').addEventListener('click', publishToSite);
+      $('reload-site-btn').addEventListener('click', () => loadSiteFromGitHub(false));
+      $('sync-cloud-btn').addEventListener('click', () => syncPanelCloud('push'));
+
+      $('copy-magic-btn').addEventListener('click', async () => {
+        if (!ghCfg.token || !ghCfg.pubRepo) { showToast('Сначала настрой ключ доступа'); return; }
+        const encoded = utf8ToBase64(JSON.stringify(ghCfg));
+        const link = `${location.origin}${location.pathname}#cfg=${encodeURIComponent(encoded)}`;
+        try {
+          await navigator.clipboard.writeText(link);
+          showToast('🔑 Ссылка-ключ скопирована! Отправь её Маше в личку');
+        } catch {
+          prompt('Скопируй ссылку-ключ для Маши:', link);
+        }
+      });
+
+      // Downloads (CSV + JSON)
+      function downloadFile(content, name, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+        URL.revokeObjectURL(url);
+      }
+      $('download-content-btn').addEventListener('click', () => {
+        downloadFile(JSON.stringify(siteData, null, 2), 'content.json', 'application/json');
+        showToast('content.json скачан');
+      });
+      $('export-csv-btn').addEventListener('click', () => {
+        const rows = [['Неделя','День','Дата','Тип','Время','Задача','Статус']];
+        for (const w of [1,2,3,4]) for (const d of state.weeks[w]) for (const ev of d.events) rows.push([w, d.dow, d.date, ev.type, ev.time, ev.title, ev.done?'Готово':'План']);
+        downloadFile('\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n'), 'masha_schedule.csv', 'text/csv;charset=utf-8');
+      });
+
+      // Auth & Lock Screen
+      function openAuthScreen() {
+        $('cfg-token').value = ghCfg.token || '';
+        $('cfg-pub').value = ghCfg.pubRepo || '';
+        $('cfg-priv').value = ghCfg.privRepo || '';
+        $('lock-screen').hidden = false;
+      }
+      $('open-auth-btn').addEventListener('click', openAuthScreen);
+      $('demo-enter-btn').addEventListener('click', () => { $('lock-screen').hidden = true; showToast('Открыто в локальном режиме'); });
+
+      $('lock-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const token = $('cfg-token').value.trim();
+        const pubRepo = $('cfg-pub').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+        const privRepo = $('cfg-priv').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+        if (!token || !pubRepo) { showToast('Укажи токен и публичный репозиторий'); return; }
+        saveCfg({ token, pubRepo, privRepo });
+        $('lock-screen').hidden = true;
+        showToast('Подключаюсь к GitHub...');
+        await loadSiteFromGitHub(true);
+        await syncPanelCloud('pull');
+        showToast('✅ Пульт подключён и синхронизирован');
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+      function renderAll() {
+        $('topbar-date').textContent = new Date().toLocaleDateString('ru-RU', { weekday:'short', day:'2-digit', month:'long', year:'numeric' }).toUpperCase();
+        applyFocus();
+        renderSidebarAgents();
+        renderSprint();
+        renderCalendar();
+        renderConveyor();
+        renderEpisodes();
+        renderAgentsHub();
+        renderSiteCMS();
+        switchView(state.activeView || 'dashboard');
+      }
+
+      // Check Magic Link (#cfg=...) on load
+      (async () => {
+        if (location.hash.startsWith('#cfg=')) {
+          try {
+            const raw = decodeURIComponent(location.hash.slice(5));
+            const parsed = JSON.parse(base64ToUtf8(raw));
+            if (parsed.token && parsed.pubRepo) {
+              saveCfg(parsed);
+              history.replaceState(null, '', location.pathname + location.search);
+            }
+          } catch {}
+        }
+        updateCloudStatus();
+        renderAll();
+        if (ghCfg.token && ghCfg.pubRepo) {
+          $('lock-screen').hidden = true;
+          await loadSiteFromGitHub(true);
+          await syncPanelCloud('pull');
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
